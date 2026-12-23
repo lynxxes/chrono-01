@@ -177,11 +177,14 @@ export function sanitizeImportedState(raw) {
   const dailyStats =
     raw.dailyStats && typeof raw.dailyStats === 'object' ? { ...raw.dailyStats } : base.dailyStats;
 
+  const rawClock = typeof raw.clockStyle === 'string' ? raw.clockStyle : base.clockStyle;
+  const normalizedClock = rawClock === 'nixie-tube' ? 'nixie-wireframe' : rawClock;
+
   const merged = {
     ...base,
     themeId: validTheme,
     screenId: typeof raw.screenId === 'string' ? raw.screenId : base.screenId,
-    clockStyle: typeof raw.clockStyle === 'string' ? raw.clockStyle : base.clockStyle,
+    clockStyle: normalizedClock,
     filters: {
       ...base.filters,
       ...(raw.filters && typeof raw.filters === 'object' ? raw.filters : {}),

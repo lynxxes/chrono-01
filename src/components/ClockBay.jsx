@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 
 // ============================================================================
-// SHARED DIGIT BITMAPS & SEGMENT MAPS
+// SHARED BITMAPS & SEGMENT MAPS
 // ============================================================================
 const SEVEN_SEG_MAP = {
   '0': [1, 1, 1, 1, 1, 1, 0],
@@ -15,6 +15,23 @@ const SEVEN_SEG_MAP = {
   '7': [1, 1, 1, 0, 0, 0, 0],
   '8': [1, 1, 1, 1, 1, 1, 1],
   '9': [1, 1, 1, 1, 0, 1, 1],
+};
+
+// 14-Segment Starburst indices:
+// 0:A(top), 1:B(top-R), 2:C(bot-R), 3:D(bot), 4:E(bot-L), 5:F(top-L),
+// 6:G1(mid-L), 7:G2(mid-R), 8:H(diag-TL), 9:I(vert-T), 10:J(diag-TR),
+// 11:K(diag-BL), 12:L(vert-B), 13:M(diag-BR)
+const FOURTEEN_SEG_MAP = {
+  '0': [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0], // slashed retro 0
+  '1': [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], // diagonal serif 1
+  '2': [1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0],
+  '3': [1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+  '4': [0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+  '5': [1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1], // diagonal 5 tail
+  '6': [1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+  '7': [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], // classic avionics diagonal 7
+  '8': [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+  '9': [1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0],
 };
 
 const MATRIX_5X7 = {
@@ -39,10 +56,24 @@ function formatDigits(totalSeconds) {
   return [mStr[0], mStr[1], sStr[0], sStr[1]];
 }
 
+// Reusable 5x7 Pixel Glyph (used by Split-Flap, Dot-Matrix, Hourglass, Telemetry)
+function PixelGlyph({ digit, className = 'dm-digit' }) {
+  const rows = MATRIX_5X7[digit] || MATRIX_5X7['0'];
+  return (
+    <div className={className} aria-hidden="true">
+      {rows.map((row, rIdx) =>
+        row.split('').map((cell, cIdx) => (
+          <span key={`${rIdx}-${cIdx}`} className={`dm-cell ${cell === '1' ? 'is-on' : 'is-off'}`} />
+        ))
+      )}
+    </div>
+  );
+}
+
 // ============================================================================
-// 1. DIGITAL SPLIT-FLAP
+// 01. DIGITAL SPLIT-FLAP (PIXEL-RENDERED FLIP CARDS WITH HINGE & ROLLOVER)
 // ============================================================================
-function SplitFlapCard({ digit, accent = false }) {
+function SplitFlapCard({ digit }) {
   const prevRef = useRef(digit);
   const [anim, setAnim] = useState({ prev: digit, next: digit, flipping: false, key: 0 });
 
@@ -60,21 +91,29 @@ function SplitFlapCard({ digit, accent = false }) {
   }, [digit]);
 
   return (
-    <div className={`sf-card ${accent ? 'sf-card--accent' : ''}`}>
+    <div className="sf-card">
       <div className="sf-half sf-top">
-        <span>{anim.next}</span>
+        <div className="sf-glyph-wrap">
+          <PixelGlyph digit={anim.next} className="sf-pixel-glyph" />
+        </div>
       </div>
       <div className="sf-half sf-bottom">
-        <span>{anim.flipping ? anim.prev : anim.next}</span>
+        <div className="sf-glyph-wrap">
+          <PixelGlyph digit={anim.flipping ? anim.prev : anim.next} className="sf-pixel-glyph" />
+        </div>
       </div>
       {anim.flipping && (
         <div key={`top-${anim.key}`} className="sf-leaf sf-leaf-top">
-          <span>{anim.prev}</span>
+          <div className="sf-glyph-wrap">
+            <PixelGlyph digit={anim.prev} className="sf-pixel-glyph" />
+          </div>
         </div>
       )}
       {anim.flipping && (
         <div key={`bot-${anim.key}`} className="sf-leaf sf-leaf-bottom">
-          <span>{anim.next}</span>
+          <div className="sf-glyph-wrap">
+            <PixelGlyph digit={anim.next} className="sf-pixel-glyph" />
+          </div>
         </div>
       )}
       <div className="sf-hinge" />
@@ -96,17 +135,17 @@ function SplitFlapClock({ digits, isRunning, blinkOn }) {
         <span />
       </div>
       <div className="sf-pair">
-        <SplitFlapCard digit={digits[2]} accent />
-        <SplitFlapCard digit={digits[3]} accent />
+        <SplitFlapCard digit={digits[2]} />
+        <SplitFlapCard digit={digits[3]} />
       </div>
     </div>
   );
 }
 
 // ============================================================================
-// 2. 7-SEGMENT LED (SHARED GEOMETRY WITH 5. VFD)
+// 02. 7-SEGMENT CLASSIC LCD (SHARED BY 05. CASIO & 08. VFD)
 // ============================================================================
-function SevenSegDigit({ digit, variant = 'led' }) {
+function SevenSegDigit({ digit, variant = 'lcd', className = '' }) {
   const segs = SEVEN_SEG_MAP[digit] || SEVEN_SEG_MAP['0'];
   const paths = [
     'M 12 6 L 44 6 L 40 12 L 16 12 Z',
@@ -119,7 +158,12 @@ function SevenSegDigit({ digit, variant = 'led' }) {
   ];
 
   return (
-    <svg className={`seg-digit seg-digit--${variant}`} viewBox="0 0 56 94" aria-hidden="true">
+    <svg
+      className={`seg-digit seg-digit--${variant} ${className}`}
+      viewBox="0 0 56 94"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
       {paths.map((d, idx) => (
         <path key={idx} d={d} className={segs[idx] ? 'seg-on' : 'seg-off'} />
       ))}
@@ -130,120 +174,126 @@ function SevenSegDigit({ digit, variant = 'led' }) {
 function SevenSegmentClock({ digits, isRunning, blinkOn }) {
   return (
     <div className="clock-sevenseg" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
-      <SevenSegDigit digit={digits[0]} variant="led" />
-      <SevenSegDigit digit={digits[1]} variant="led" />
+      <SevenSegDigit digit={digits[0]} variant="lcd" />
+      <SevenSegDigit digit={digits[1]} variant="lcd" />
       <div className={`seg-colon ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
         <span />
         <span />
       </div>
-      <SevenSegDigit digit={digits[2]} variant="led" />
-      <SevenSegDigit digit={digits[3]} variant="led" />
+      <SevenSegDigit digit={digits[2]} variant="lcd" />
+      <SevenSegDigit digit={digits[3]} variant="lcd" />
     </div>
   );
 }
 
 // ============================================================================
-// 3. NIXIE TUBE ARRAY
+// 03. 14-SEGMENT STARBURST (1980s AVIONICS / CALCULATOR ALPHANUMERIC)
 // ============================================================================
-function NixieTube({ digit }) {
+function FourteenSegDigit({ digit }) {
+  const segs = FOURTEEN_SEG_MAP[digit] || FOURTEEN_SEG_MAP['0'];
+  const paths = [
+    'M 10 5 L 48 5 L 44 11 L 14 11 Z', // 0: A top
+    'M 50 7 L 54 11 L 52 42 L 48 45 L 45 41 L 47 12 Z', // 1: B top-R
+    'M 48 49 L 52 52 L 50 83 L 46 87 L 43 82 L 45 53 Z', // 2: C bot-R
+    'M 12 83 L 44 83 L 47 89 L 8 89 L 11 83 Z', // 3: D bot
+    'M 8 52 L 12 49 L 15 53 L 13 82 L 8 86 L 6 82 Z', // 4: E bot-L
+    'M 10 11 L 14 7 L 17 12 L 15 41 L 11 45 L 8 42 Z', // 5: F top-L
+    'M 14 44 L 28 44 L 29 47 L 27 50 L 14 50 L 12 47 Z', // 6: G1 mid-L
+    'M 31 44 L 45 44 L 47 47 L 45 50 L 30 50 L 29 47 Z', // 7: G2 mid-R
+    'M 18 14 L 22 14 L 28 36 L 26 42 L 22 39 L 17 20 Z', // 8: H diag-TL
+    'M 28 13 L 32 13 L 31 42 L 27 42 Z', // 9: I vert-T
+    'M 43 14 L 45 20 L 35 40 L 31 42 L 32 36 L 39 14 Z', // 10: J diag-TR
+    'M 26 52 L 29 54 L 19 80 L 15 80 L 15 74 L 22 55 Z', // 11: K diag-BL
+    'M 27 52 L 31 52 L 30 81 L 26 81 Z', // 12: L vert-B
+    'M 32 52 L 36 55 L 43 74 L 42 80 L 38 80 L 31 58 Z', // 13: M diag-BR
+  ];
+
   return (
-    <div className="nixie-tube">
-      <div className="nixie-mesh" />
-      <div className="nixie-ghost-stack" aria-hidden="true">
-        <span>8</span>
-        <span>0</span>
-      </div>
-      <div className="nixie-digit">{digit}</div>
-      <div className="nixie-glass-glint" />
-      <div className="nixie-base" />
-    </div>
+    <svg className="seg-digit seg-digit--starburst" viewBox="0 0 60 94" aria-hidden="true">
+      {paths.map((d, idx) => (
+        <path key={idx} d={d} className={segs[idx] ? 'seg-on' : 'seg-off'} />
+      ))}
+    </svg>
   );
 }
 
-function NixieTubeClock({ digits, isRunning, blinkOn }) {
+function Starburst14Clock({ digits, isRunning, blinkOn }) {
   return (
-    <div className="clock-nixie" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
-      <NixieTube digit={digits[0]} />
-      <NixieTube digit={digits[1]} />
-      <div className={`nixie-sep ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
+    <div className="clock-starburst" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <FourteenSegDigit digit={digits[0]} />
+      <FourteenSegDigit digit={digits[1]} />
+      <div className={`seg-colon ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
         <span />
         <span />
       </div>
-      <NixieTube digit={digits[2]} />
-      <NixieTube digit={digits[3]} />
+      <FourteenSegDigit digit={digits[2]} />
+      <FourteenSegDigit digit={digits[3]} />
     </div>
   );
 }
 
 // ============================================================================
-// 4. DOT-MATRIX HANDHELD LCD
+// 04. 5X7 DOT-MATRIX HANDHELD LCD
 // ============================================================================
-function DotMatrixDigit({ digit }) {
-  const rows = MATRIX_5X7[digit] || MATRIX_5X7['0'];
-  return (
-    <div className="dm-digit">
-      {rows.map((row, rIdx) =>
-        row.split('').map((cell, cIdx) => (
-          <span key={`${rIdx}-${cIdx}`} className={`dm-cell ${cell === '1' ? 'is-on' : 'is-off'}`} />
-        ))
-      )}
-    </div>
-  );
-}
-
 function DotMatrixClock({ digits, isRunning, blinkOn }) {
   return (
     <div className="clock-dotmatrix" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
-      <DotMatrixDigit digit={digits[0]} />
-      <DotMatrixDigit digit={digits[1]} />
+      <PixelGlyph digit={digits[0]} />
+      <PixelGlyph digit={digits[1]} />
       <div className={`dm-colon ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
         <span />
         <span />
       </div>
-      <DotMatrixDigit digit={digits[2]} />
-      <DotMatrixDigit digit={digits[3]} />
+      <PixelGlyph digit={digits[2]} />
+      <PixelGlyph digit={digits[3]} />
     </div>
   );
 }
 
 // ============================================================================
-// 5. VFD VACUUM FLUORESCENT
+// 05. CASIO FIELD LCD (CONDENSED SPORTS-WATCH + MICRO-INDICATOR STRIP)
 // ============================================================================
-function VfdClock({ digits, isRunning, blinkOn, phaseLabel }) {
+function CasioFieldClock({ digits, isRunning, blinkOn, phaseLabel, cycleText, radioEnabled }) {
   return (
-    <div className="clock-vfd" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
-      <div className="vfd-filaments" aria-hidden="true">
-        <span />
-        <span />
-        <span />
+    <div className="clock-casio" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <div className="casio-top-strip">
+        <span className={`casio-ind ${radioEnabled ? 'is-lit' : ''}`}>SIG</span>
+        <span className={`casio-ind ${isRunning ? 'is-lit' : ''}`}>RUN</span>
+        <span className={`casio-ind ${phaseLabel === 'FOCUS' ? 'is-lit' : ''}`}>FOC</span>
+        <span className={`casio-ind ${phaseLabel === 'BREAK' ? 'is-lit' : ''}`}>BRK</span>
+        <span className="casio-ind is-lit">{cycleText}</span>
+        <span className="casio-ind is-lit">24H</span>
       </div>
-      <div className="vfd-row">
-        <SevenSegDigit digit={digits[0]} variant="vfd" />
-        <SevenSegDigit digit={digits[1]} variant="vfd" />
-        <div className={`seg-colon vfd-colon ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
+
+      <div className="casio-body">
+        <div className="casio-mins">
+          <SevenSegDigit digit={digits[0]} variant="lcd" className="casio-seg-tall" />
+          <SevenSegDigit digit={digits[1]} variant="lcd" className="casio-seg-tall" />
+        </div>
+        <div className={`casio-colon ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
           <span />
           <span />
         </div>
-        <SevenSegDigit digit={digits[2]} variant="vfd" />
-        <SevenSegDigit digit={digits[3]} variant="vfd" />
-      </div>
-      <div className="vfd-footer">
-        <span>VFD-4X7</span>
-        <span>{phaseLabel}</span>
-        <span>{isRunning ? 'RUN' : 'HLD'}</span>
+        <div className="casio-secs-box">
+          <span className="casio-secs-tag">SEC</span>
+          <div className="casio-secs">
+            <SevenSegDigit digit={digits[2]} variant="lcd" className="casio-seg-small" />
+            <SevenSegDigit digit={digits[3]} variant="lcd" className="casio-seg-small" />
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
 // ============================================================================
-// 6. BRAUN ANALOG SWEEP
+// 06. BRAUN ANALOG SWEEP (1-BIT PIXELATED CIRCULAR DIAL)
 // ============================================================================
 function BraunAnalogClock({ displayMs, progress, isRunning, digits, phaseLabel }) {
   const totalSecs = displayMs / 1000;
-  const secFloat = totalSecs % 60;
+  const secDiscrete = Math.floor(totalSecs) % 60;
   const minFloat = (totalSecs / 60) % 60;
-  const secAngle = secFloat * 6;
+  const secAngle = secDiscrete * 6;
   const minAngle = minFloat * 6;
 
   const radius = 37;
@@ -253,7 +303,7 @@ function BraunAnalogClock({ displayMs, progress, isRunning, digits, phaseLabel }
 
   return (
     <div className="clock-braun" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
-      <svg className="braun-dial" viewBox="0 0 120 120">
+      <svg className="braun-dial" viewBox="0 0 120 120" shapeRendering="crispEdges">
         <circle cx="60" cy="60" r="55" className="braun-face" />
         <circle cx="60" cy="60" r="53" className="braun-rim" />
         <circle cx="60" cy="60" r={radius} className="braun-arc-track" />
@@ -274,7 +324,7 @@ function BraunAnalogClock({ displayMs, progress, isRunning, digits, phaseLabel }
               x1="60"
               y1={isMajor ? 9 : 11}
               x2="60"
-              y2={isMajor ? 17 : 15}
+              y2={isMajor ? 18 : 15}
               transform={`rotate(${i * 6} 60 60)`}
               className={isMajor ? 'braun-tick-major' : 'braun-tick-minor'}
             />
@@ -290,16 +340,16 @@ function BraunAnalogClock({ displayMs, progress, isRunning, digits, phaseLabel }
         />
         <g transform={`rotate(${secAngle} 60 60)`}>
           <line x1="60" y1="72" x2="60" y2="18" className="braun-hand-sec" />
-          <circle cx="60" cy="60" r="3.4" className="braun-cap" />
+          <rect x="57" y="57" width="6" height="6" className="braun-cap" />
         </g>
-        <rect x="40" y="74" width="40" height="14" rx="2" className="braun-subwin" />
-        <text x="60" y="84" textAnchor="middle" className="braun-subtext">
+        <rect x="38" y="74" width="44" height="15" className="braun-subwin" />
+        <text x="60" y="85" textAnchor="middle" className="braun-subtext">
           {digits[0]}{digits[1]}:{digits[2]}{digits[3]}
         </text>
       </svg>
 
       <div className="braun-meta">
-        <span className="braun-meta-tag">CHRONO SWEEP</span>
+        <span className="braun-meta-tag">1-BIT SWEEP</span>
         <span className="braun-meta-val">
           {digits[0]}{digits[1]}:{digits[2]}{digits[3]}
         </span>
@@ -312,7 +362,7 @@ function BraunAnalogClock({ displayMs, progress, isRunning, digits, phaseLabel }
 }
 
 // ============================================================================
-// 7. FLIP-DOT ELECTROMECHANICAL
+// 07. FLIP-DOT MATRIX (CIRCULAR MAGNETIC DISCS)
 // ============================================================================
 function FlipDotDigit({ digit }) {
   const rows = MATRIX_5X7[digit] || MATRIX_5X7['0'];
@@ -343,45 +393,394 @@ function FlipDotClock({ digits, isRunning, blinkOn }) {
 }
 
 // ============================================================================
-// 8. TACTICAL TELEMETRY
+// 08. VFD FLUORESCENT BAR (GLOWING VACUUM SEGMENTS + HORIZONTAL FILAMENTS)
 // ============================================================================
-function TacticalTelemetryClock({ digits, displayMs, progress, isRunning, phaseLabel }) {
+function VfdClock({ digits, isRunning, blinkOn, phaseLabel }) {
+  return (
+    <div className="clock-vfd" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <div className="vfd-filaments" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="vfd-row">
+        <SevenSegDigit digit={digits[0]} variant="vfd" />
+        <SevenSegDigit digit={digits[1]} variant="vfd" />
+        <div className={`seg-colon vfd-colon ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
+          <span />
+          <span />
+        </div>
+        <SevenSegDigit digit={digits[2]} variant="vfd" />
+        <SevenSegDigit digit={digits[3]} variant="vfd" />
+      </div>
+      <div className="vfd-footer">
+        <span>VFD-4X7</span>
+        <span>{phaseLabel}</span>
+        <span>{isRunning ? 'RUN' : 'HLD'}</span>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 09. NIXIE WIREFRAME (PIXEL-STYLED WIRE-MESH TUBES + CATHODE GRID)
+// ============================================================================
+function NixieTube({ digit }) {
+  return (
+    <div className="nixie-tube">
+      <div className="nixie-mesh" />
+      <div className="nixie-ghost-stack" aria-hidden="true">
+        <PixelGlyph digit="8" className="nixie-pixel-ghost" />
+      </div>
+      <div className="nixie-pixel-active">
+        <PixelGlyph digit={digit} className="nixie-pixel-glyph" />
+      </div>
+      <div className="nixie-base" />
+    </div>
+  );
+}
+
+function NixieWireframeClock({ digits, isRunning, blinkOn }) {
+  return (
+    <div className="clock-nixie" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <NixieTube digit={digits[0]} />
+      <NixieTube digit={digits[1]} />
+      <div className={`nixie-sep ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
+        <span />
+        <span />
+      </div>
+      <NixieTube digit={digits[2]} />
+      <NixieTube digit={digits[3]} />
+    </div>
+  );
+}
+
+// ============================================================================
+// 10. TWIN-DIAL CHRONOGRAPH (LEFT: MINUTES, RIGHT: SECONDS)
+// ============================================================================
+function SubDialSvg({ value, maxVal, label, numericStr }) {
+  const frac = Math.max(0, Math.min(1, value / maxVal));
+  const angle = frac * 360;
+  const r = 39;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - frac);
+
+  return (
+    <div className="twin-dial-unit">
+      <svg className="twin-dial-svg" viewBox="0 0 110 110" shapeRendering="crispEdges">
+        <circle cx="55" cy="55" r="50" className="braun-rim" />
+        <circle cx="55" cy="55" r={r} className="braun-arc-track" />
+        <circle
+          cx="55"
+          cy="55"
+          r={r}
+          className="braun-arc-fill"
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+          transform="rotate(-90 55 55)"
+        />
+        {Array.from({ length: 12 }, (_, i) => (
+          <line
+            key={i}
+            x1="55"
+            y1="8"
+            x2="55"
+            y2={i % 3 === 0 ? 17 : 14}
+            transform={`rotate(${i * 30} 55 55)`}
+            className={i % 3 === 0 ? 'braun-tick-major' : 'braun-tick-minor'}
+          />
+        ))}
+        <line
+          x1="55"
+          y1="55"
+          x2="55"
+          y2="18"
+          transform={`rotate(${angle} 55 55)`}
+          className="braun-hand-sec"
+        />
+        <rect x="52" y="52" width="6" height="6" className="braun-cap" />
+        <rect x="33" y="66" width="44" height="17" className="braun-subwin" />
+        <text x="55" y="78" textAnchor="middle" className="twin-dial-num">
+          {numericStr}
+        </text>
+      </svg>
+      <span className="twin-dial-lbl">{label}</span>
+    </div>
+  );
+}
+
+function TwinDialClock({ displayMs, digits }) {
+  const totalSecs = Math.ceil(displayMs / 1000);
+  const mins = Math.floor(totalSecs / 60);
+  const secs = totalSecs % 60;
+  return (
+    <div className="clock-twindial" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <SubDialSvg value={mins % 60} maxVal={60} label="MINUTES" numericStr={`${digits[0]}${digits[1]}`} />
+      <SubDialSvg value={secs} maxVal={60} label="SECONDS" numericStr={`${digits[2]}${digits[3]}`} />
+    </div>
+  );
+}
+
+// ============================================================================
+// 11. SONAR / RADAR SWEEP (RADIAL COUNTDOWN RING + SWEEPING RADAR LINE)
+// ============================================================================
+function SonarRadarClock({ displayMs, progress, isRunning, digits, phaseLabel }) {
+  const r = 46;
+  const circ = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(1, progress));
+  const dashOffset = circ * clamped; // ring drains down as progress advances
+  const sweepAngle = isRunning
+    ? ((displayMs / 1000) % 10) * 36
+    : clamped * 360;
+
+  return (
+    <div className="clock-sonar" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <svg className="sonar-svg" viewBox="0 0 120 120" shapeRendering="crispEdges">
+        {/* Concentric range rings & crosshairs */}
+        <circle cx="60" cy="60" r="54" className="sonar-ring-ghost" />
+        <circle cx="60" cy="60" r="36" className="sonar-ring-ghost" />
+        <circle cx="60" cy="60" r="20" className="sonar-ring-ghost" />
+        <line x1="6" y1="60" x2="114" y2="60" className="sonar-axis" />
+        <line x1="60" y1="6" x2="60" y2="114" className="sonar-axis" />
+
+        {/* Radial countdown ring */}
+        <circle cx="60" cy="60" r={r} className="braun-arc-track" />
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          className="sonar-countdown-ring"
+          strokeDasharray={circ}
+          strokeDashoffset={dashOffset}
+          transform="rotate(-90 60 60)"
+        />
+
+        {/* Sweeping radar beam */}
+        <g transform={`rotate(${sweepAngle} 60 60)`}>
+          <path d="M 60 60 L 60 12 A 48 48 0 0 0 26 26 Z" className="sonar-wedge" />
+          <line x1="60" y1="60" x2="60" y2="10" className="sonar-needle" />
+        </g>
+
+        {/* Center numeric cutout */}
+        <rect x="30" y="47" width="60" height="26" className="sonar-center-box" />
+        <text x="60" y="65" textAnchor="middle" className="sonar-center-text">
+          {digits[0]}{digits[1]}:{digits[2]}{digits[3]}
+        </text>
+      </svg>
+
+      <div className="sonar-meta">
+        <span className="braun-meta-tag">SONAR LOCK</span>
+        <span className="sonar-pct">{String(Math.round((1 - clamped) * 100)).padStart(3, '0')}% REM</span>
+        <span className="braun-meta-sub">{phaseLabel} // {isRunning ? 'SWEEP' : 'HOLD'}</span>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 12. PIXEL HOURGLASS (DOT-MATRIX SAND GRAINS + BOLD NUMERALS)
+// ============================================================================
+function PixelHourglassClock({ displayMs, progress, isRunning, digits, phaseLabel }) {
+  const cols = 13;
+  const rows = 19;
+  const clamped = Math.max(0, Math.min(1, progress));
+  const tickPhase = Math.floor(displayMs / 180) % 3;
+
+  // Build crisp 13x19 pixel matrix
+  const cells = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      let state = 'empty'; // 'empty' | 'frame' | 'sand' | 'ghost'
+      const distFromMid = Math.abs(r - 9);
+
+      // Top & bottom wooden/glass caps
+      if (r === 0 || r === rows - 1) {
+        state = 'frame';
+      } else {
+        // Hourglass interior width tapers from 9px down to 1px at row 9
+        const halfInner = Math.max(0, Math.min(4, Math.floor((distFromMid + 1) / 2)));
+        const leftWall = 6 - halfInner - 1;
+        const rightWall = 6 + halfInner + 1;
+
+        if (c === leftWall || c === rightWall) {
+          state = 'frame';
+        } else if (c > leftWall && c < rightWall) {
+          state = 'ghost';
+          // Top bulb (rows 1..8): empties from top down as progress goes 0 -> 1
+          if (r >= 1 && r <= 8) {
+            const topRowsRemaining = Math.round((1 - clamped) * 8);
+            const fillStartRow = 9 - topRowsRemaining;
+            if (r >= fillStartRow) state = 'sand';
+          }
+          // Neck (row 9): active falling grain
+          if (r === 9 && clamped < 0.99 && (isRunning || clamped > 0)) {
+            state = 'sand';
+          }
+          // Bottom bulb (rows 10..17): fills from bottom up + falling stream
+          if (r >= 10 && r <= 17) {
+            const botRowsFilled = Math.round(clamped * 8);
+            const pileStartRow = 18 - botRowsFilled;
+            if (r >= pileStartRow) {
+              state = 'sand';
+            } else if (isRunning && c === 6 && clamped < 0.99 && (r + tickPhase) % 2 === 0) {
+              state = 'sand';
+            }
+          }
+        }
+      }
+      cells.push({ r, c, state });
+    }
+  }
+
+  return (
+    <div className="clock-hourglass" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <div className="hg-grid" aria-hidden="true">
+        {cells.map(({ r, c, state }) => (
+          <span key={`${r}-${c}`} className={`hg-px hg-px--${state}`} />
+        ))}
+      </div>
+
+      <div className="hg-right">
+        <div className="hg-digits-row">
+          <PixelGlyph digit={digits[0]} className="hg-glyph" />
+          <PixelGlyph digit={digits[1]} className="hg-glyph" />
+          <span className="hg-colon">:</span>
+          <PixelGlyph digit={digits[2]} className="hg-glyph" />
+          <PixelGlyph digit={digits[3]} className="hg-glyph" />
+        </div>
+        <div className="hg-sub-bar">
+          <span>{phaseLabel}</span>
+          <span>{Math.round(clamped * 100)}% ELAPSED</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 13. BINARY BCD MATRIX (4 COLUMNS M M : S S + NUMERIC READOUT BELOW)
+// ============================================================================
+function BinaryBcdClock({ digits, isRunning, blinkOn }) {
+  const weights = [8, 4, 2, 1];
+  const nums = digits.map((d) => Number(d) || 0);
+
+  return (
+    <div className="clock-bcd" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <div className="bcd-weights" aria-hidden="true">
+        {weights.map((w) => (
+          <span key={w}>{w}</span>
+        ))}
+        <span className="bcd-weight-spacer">DEC</span>
+      </div>
+
+      {[0, 1, 'sep', 2, 3].map((slot) => {
+        if (slot === 'sep') {
+          return (
+            <div key="sep" className={`bcd-sep ${isRunning && !blinkOn ? 'is-dim' : ''}`}>
+              <span />
+              <span />
+            </div>
+          );
+        }
+        const val = nums[slot];
+        return (
+          <div key={slot} className="bcd-col">
+            {weights.map((w) => {
+              const bitOn = (val & w) !== 0;
+              return <span key={w} className={`bcd-bit ${bitOn ? 'is-on' : 'is-off'}`} />;
+            })}
+            <span className="bcd-dec-digit">{digits[slot]}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ============================================================================
+// 14. VERNIER TUNER SCALE (SLIDING RADIO-DIAL RULER + FIXED CENTER NEEDLE)
+// ============================================================================
+function VernierTunerClock({ displayMs, digits, phaseLabel, isRunning }) {
+  const minutesFloat = Math.min(90, Math.max(0, displayMs / 60000));
+  const pxPerMinute = 18;
+  // Translate ruler so current minutesFloat sits precisely under the fixed center hairline
+  const translateX = -(minutesFloat * pxPerMinute);
+
+  return (
+    <div className="clock-vernier" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
+      <div className="vernier-top">
+        <span className="vernier-readout">
+          {digits[0]}{digits[1]}:{digits[2]}{digits[3]}
+        </span>
+        <span className="vernier-tag">
+          {phaseLabel} // {isRunning ? 'TRACKING' : 'TUNED'}
+        </span>
+      </div>
+
+      <div className="vernier-window">
+        <div
+          className="vernier-track"
+          style={{ transform: `translateX(${translateX}px)` }}
+        >
+          {Array.from({ length: 91 }, (_, min) => {
+            const isMajor = min % 5 === 0;
+            return (
+              <div
+                key={min}
+                className={`vernier-tick ${isMajor ? 'is-major' : ''}`}
+                style={{ left: `${min * pxPerMinute}px` }}
+              >
+                <span className="vernier-tick-mark" />
+                {isMajor && (
+                  <span className="vernier-tick-num">{String(min).padStart(2, '0')}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Fixed center vernier hairline needle */}
+        <div className="vernier-needle" aria-hidden="true">
+          <span className="vernier-needle-head" />
+          <span className="vernier-needle-line" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 15. TACTICAL TELEMETRY (OVERSIZED BOLD PIXEL NUMERALS + BLOCK METER)
+// ============================================================================
+function TacticalTelemetryClock({ digits, displayMs, progress, phaseLabel }) {
   const tenths = Math.floor((displayMs % 1000) / 100);
   const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
-  const bars = 28;
+  const blocks = 24;
+  const filled = Math.round(Math.max(0, Math.min(1, progress)) * blocks);
 
   return (
     <div className="clock-telemetry" aria-label={`${digits[0]}${digits[1]}:${digits[2]}${digits[3]}`}>
       <div className="tel-top">
-        <span className="tel-time">
-          {digits[0]}{digits[1]}
-          <span className="tel-colon">:</span>
-          {digits[2]}{digits[3]}
-          <span className="tel-tenths">.{tenths}</span>
-        </span>
+        <div className="tel-time-stack">
+          <span className="tel-time-ghost" aria-hidden="true">88:88.8</span>
+          <span className="tel-time">
+            {digits[0]}{digits[1]}
+            <span className="tel-colon">:</span>
+            {digits[2]}{digits[3]}
+            <span className="tel-tenths">.{tenths}</span>
+          </span>
+        </div>
         <div className="tel-readout-col">
           <span className="tel-badge">{phaseLabel}</span>
           <span className="tel-pct">{String(pct).padStart(3, '0')}%</span>
         </div>
       </div>
 
-      <div className="tel-radar-wrap">
-        <div className="tel-radar-bars">
-          {Array.from({ length: bars }, (_, idx) => {
-            const threshold = (idx + 1) / bars;
-            const active = progress >= threshold - 0.02;
-            const waveHeight =
-              32 + Math.round(Math.abs(Math.sin(idx * 0.7 + (isRunning ? displayMs / 500 : 0))) * 62);
-            return (
-              <span
-                key={idx}
-                className={`tel-bar ${active ? 'is-lit' : ''}`}
-                style={{ height: `${waveHeight}%` }}
-              />
-            );
-          })}
-        </div>
-        <div className="tel-sweep-line" style={{ left: `${Math.min(98, Math.max(1, pct))}%` }} />
+      <div className="tel-block-meter" aria-hidden="true">
+        {Array.from({ length: blocks }, (_, idx) => (
+          <span key={idx} className={`tel-meter-cell ${idx < filled ? 'is-lit' : ''}`} />
+        ))}
       </div>
     </div>
   );
@@ -448,7 +847,7 @@ function MiniWaveCanvas({ radioEnabled, colorFg, colorDim }) {
 }
 
 // ============================================================================
-// MAIN CLOCK BAY EXPORT (LIVES DIRECTLY INSIDE THE UNIFIED GIANT LCD)
+// MAIN CLOCK BAY EXPORT (ALL 15 DOT-MATRIX CLOCK RENDERERS)
 // ============================================================================
 export default function ClockBay({
   clockStyle,
@@ -471,6 +870,8 @@ export default function ClockBay({
   const totalSeconds = Math.ceil(displayMs / 1000);
   const digits = formatDigits(totalSeconds);
   const blinkOn = Math.floor(displayMs / 500) % 2 === 0;
+  // Graceful migration if a saved state had legacy 'nixie-tube'
+  const resolvedStyle = clockStyle === 'nixie-tube' ? 'nixie-wireframe' : clockStyle;
 
   return (
     <div className="lcd-clock-stage">
@@ -499,29 +900,31 @@ export default function ClockBay({
         </div>
       </div>
 
-      {/* Giant Centerpiece Clock Renderer */}
+      {/* Giant Centerpiece Clock Renderer (15 Styles) */}
       <div className="lcd-clock-center">
-        {clockStyle === 'split-flap' && (
+        {resolvedStyle === 'split-flap' && (
           <SplitFlapClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
         )}
-        {clockStyle === 'seven-segment' && (
+        {resolvedStyle === 'seven-segment' && (
           <SevenSegmentClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
         )}
-        {clockStyle === 'nixie-tube' && (
-          <NixieTubeClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
+        {resolvedStyle === 'starburst-14' && (
+          <Starburst14Clock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
         )}
-        {clockStyle === 'dot-matrix' && (
+        {resolvedStyle === 'dot-matrix' && (
           <DotMatrixClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
         )}
-        {clockStyle === 'vfd' && (
-          <VfdClock
+        {resolvedStyle === 'casio-field' && (
+          <CasioFieldClock
             digits={digits}
             isRunning={isRunning}
             blinkOn={blinkOn}
             phaseLabel={phaseLabel}
+            cycleText={cycleText}
+            radioEnabled={radioEnabled}
           />
         )}
-        {clockStyle === 'braun-analog' && (
+        {resolvedStyle === 'braun-analog' && (
           <BraunAnalogClock
             displayMs={displayMs}
             progress={progress}
@@ -530,15 +933,57 @@ export default function ClockBay({
             phaseLabel={phaseLabel}
           />
         )}
-        {clockStyle === 'flip-dot' && (
+        {resolvedStyle === 'flip-dot' && (
           <FlipDotClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
         )}
-        {clockStyle === 'telemetry-bar' && (
+        {resolvedStyle === 'vfd' && (
+          <VfdClock
+            digits={digits}
+            isRunning={isRunning}
+            blinkOn={blinkOn}
+            phaseLabel={phaseLabel}
+          />
+        )}
+        {resolvedStyle === 'nixie-wireframe' && (
+          <NixieWireframeClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
+        )}
+        {resolvedStyle === 'twin-dial' && (
+          <TwinDialClock displayMs={displayMs} digits={digits} />
+        )}
+        {resolvedStyle === 'sonar-radar' && (
+          <SonarRadarClock
+            displayMs={displayMs}
+            progress={progress}
+            isRunning={isRunning}
+            digits={digits}
+            phaseLabel={phaseLabel}
+          />
+        )}
+        {resolvedStyle === 'pixel-hourglass' && (
+          <PixelHourglassClock
+            displayMs={displayMs}
+            progress={progress}
+            isRunning={isRunning}
+            digits={digits}
+            phaseLabel={phaseLabel}
+          />
+        )}
+        {resolvedStyle === 'binary-bcd' && (
+          <BinaryBcdClock digits={digits} isRunning={isRunning} blinkOn={blinkOn} />
+        )}
+        {resolvedStyle === 'vernier-tuner' && (
+          <VernierTunerClock
+            displayMs={displayMs}
+            digits={digits}
+            phaseLabel={phaseLabel}
+            isRunning={isRunning}
+          />
+        )}
+        {resolvedStyle === 'telemetry-bar' && (
           <TacticalTelemetryClock
             digits={digits}
             displayMs={displayMs}
             progress={progress}
-            isRunning={isRunning}
             phaseLabel={phaseLabel}
           />
         )}

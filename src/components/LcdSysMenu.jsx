@@ -19,6 +19,13 @@ const SYS_SECTIONS = [
   { id: 'data', label: 'DATA' },
 ];
 
+const MIX_SUBTABS = [
+  { id: 'clock', label: 'CLOCK (15)' },
+  { id: 'screen', label: 'SCREEN (16)' },
+  { id: 'chassis', label: 'CHASSIS (32)' },
+  { id: 'filters', label: 'FILTERS' },
+];
+
 export default function LcdSysMenu({
   state,
   onApplyFullTheme,
@@ -32,6 +39,7 @@ export default function LcdSysMenu({
   registerSelectHandler,
 }) {
   const [section, setSection] = useState('theme');
+  const [mixSub, setMixSub] = useState('clock');
   const [cursor, setCursor] = useState(() =>
     Math.max(0, CHASSIS_THEMES.findIndex((t) => t.id === state.themeId))
   );
@@ -40,15 +48,12 @@ export default function LcdSysMenu({
   const fileInputRef = useRef(null);
   const bodyRef = useRef(null);
 
-  // Build unified selectable list for each section so the vertical wheel + OK button control everything seamlessly
-  const mixItems = useMemo(
+  const filterItems = useMemo(
     () => [
-      ...CLOCK_STYLES.map((cs) => ({ kind: 'clock', id: cs.id, code: `CLK ${cs.code}`, label: cs.name })),
-      ...SCREEN_PALETTES.map((sp) => ({ kind: 'screen', id: sp.id, code: `SCR ${sp.code}`, label: sp.name })),
-      { kind: 'filter', key: 'scanlines', code: 'FLT 01', label: `SCANLINES: ${state.filters.scanlines.toUpperCase()}` },
-      { kind: 'filter', key: 'pixelGrid', code: 'FLT 02', label: `PIXEL MATRIX GRID: ${state.filters.pixelGrid ? 'ON' : 'OFF'}` },
-      { kind: 'filter', key: 'paperGrain', code: 'FLT 03', label: `PAPER / GRAIN: ${state.filters.paperGrain ? 'ON' : 'OFF'}` },
-      { kind: 'filter', key: 'glassGlare', code: 'FLT 04', label: `GLASS GLARE: ${state.filters.glassGlare ? 'ON' : 'OFF'}` },
+      { key: 'pixelGrid', code: 'FLT 01', label: `DOT-MATRIX PIXEL GRID`, val: state.filters.pixelGrid ? 'ON' : 'OFF' },
+      { key: 'scanlines', code: 'FLT 02', label: `SCANLINE OVERLAY`, val: state.filters.scanlines.toUpperCase() },
+      { key: 'paperGrain', code: 'FLT 03', label: `REFLECTIVE PAPER GRAIN`, val: state.filters.paperGrain ? 'ON' : 'OFF' },
+      { key: 'glassGlare', code: 'FLT 04', label: `POLARIZER GLASS SHEEN`, val: state.filters.glassGlare ? 'ON' : 'OFF' },
     ],
     [state.filters]
   );
@@ -68,7 +73,13 @@ export default function LcdSysMenu({
     section === 'theme'
       ? CHASSIS_THEMES.length
       : section === 'mix'
-        ? mixItems.length
+        ? mixSub === 'clock'
+          ? CLOCK_STYLES.length
+          : mixSub === 'screen'
+            ? SCREEN_PALETTES.length
+            : mixSub === 'chassis'
+              ? CHASSIS_THEMES.length
+              : filterItems.length
         : section === 'protocol'
           ? POMODORO_PROTOCOLS.length
           : section === 'radio'
@@ -80,6 +91,16 @@ export default function LcdSysMenu({
   useEffect(() => {
     if (section === 'theme') {
       setCursor(Math.max(0, CHASSIS_THEMES.findIndex((t) => t.id === state.themeId)));
+    } else if (section === 'mix') {
+      if (mixSub === 'clock') {
+        setCursor(Math.max(0, CLOCK_STYLES.findIndex((c) => c.id === state.clockStyle)));
+      } else if (mixSub === 'screen') {
+        setCursor(Math.max(0, SCREEN_PALETTES.findIndex((s) => s.id === state.screenId)));
+      } else if (mixSub === 'chassis') {
+        setCursor(Math.max(0, CHASSIS_THEMES.findIndex((t) => t.id === state.themeId)));
+      } else {
+        setCursor(0);
+      }
     } else if (section === 'protocol') {
       setCursor(Math.max(0, POMODORO_PROTOCOLS.findIndex((p) => p.id === state.protocolId)));
     } else if (section === 'radio') {
@@ -87,12 +108,12 @@ export default function LcdSysMenu({
     } else {
       setCursor(0);
     }
-  }, [section]);
+  }, [section, mixSub]);
 
   useEffect(() => {
     const el = bodyRef.current?.querySelector(`[data-cursor-idx="${cursor}"]`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [cursor, section]);
+  }, [cursor, section, mixSub]);
 
   const executeItem = (idx) => {
     if (section === 'theme') {
@@ -105,20 +126,22 @@ export default function LcdSysMenu({
     }
 
     if (section === 'mix') {
-      const item = mixItems[idx];
-      if (!item) return;
       soundEngine.playKeyPress(false);
-      if (item.kind === 'clock') {
-        onUpdateState({ clockStyle: item.id });
-      } else if (item.kind === 'screen') {
-        onUpdateState({ screenId: item.id });
-      } else if (item.kind === 'filter') {
-        if (item.key === 'scanlines') {
+      if (mixSub === 'clock' && CLOCK_STYLES[idx]) {
+        onUpdateState({ clockStyle: CLOCK_STYLES[idx].id });
+      } else if (mixSub === 'screen' && SCREEN_PALETTES[idx]) {
+        onUpdateState({ screenId: SCREEN_PALETTES[idx].id });
+      } else if (mixSub === 'chassis' && CHASSIS_THEMES[idx]) {
+        // Chassis-only override (preserves current screen palette & clock style!)
+        onUpdateState({ themeId: CHASSIS_THEMES[idx].id });
+      } else if (mixSub === 'filters' && filterItems[idx]) {
+        const key = filterItems[idx].key;
+        if (key === 'scanlines') {
           const order = ['off', 'subtle', 'heavy'];
           const next = order[(order.indexOf(state.filters.scanlines) + 1) % order.length];
           onUpdateState({ filters: { ...state.filters, scanlines: next } });
         } else {
-          onUpdateState({ filters: { ...state.filters, [item.key]: !state.filters[item.key] } });
+          onUpdateState({ filters: { ...state.filters, [key]: !state.filters[key] } });
         }
       }
       return;
@@ -192,18 +215,26 @@ export default function LcdSysMenu({
     }
   };
 
-  // Connect physical vertical knurled wheel to cursor (with instant live theme preview!)
+  // Connect physical vertical knurled wheel with instant live preview
   useEffect(() => {
     return registerWheelHandler((dir) => {
       setCursor((prev) => {
         const next = (prev - dir + itemCount) % itemCount;
         if (section === 'theme' && CHASSIS_THEMES[next]) {
           onApplyFullTheme(CHASSIS_THEMES[next].id);
+        } else if (section === 'mix') {
+          if (mixSub === 'clock' && CLOCK_STYLES[next]) {
+            onUpdateState({ clockStyle: CLOCK_STYLES[next].id });
+          } else if (mixSub === 'screen' && SCREEN_PALETTES[next]) {
+            onUpdateState({ screenId: SCREEN_PALETTES[next].id });
+          } else if (mixSub === 'chassis' && CHASSIS_THEMES[next]) {
+            onUpdateState({ themeId: CHASSIS_THEMES[next].id });
+          }
         }
         return next;
       });
     });
-  }, [registerWheelHandler, itemCount, section, onApplyFullTheme]);
+  }, [registerWheelHandler, itemCount, section, mixSub, onApplyFullTheme, onUpdateState]);
 
   // Connect physical hero button ("OK / SELECT")
   useEffect(() => {
@@ -266,6 +297,27 @@ export default function LcdSysMenu({
         </button>
       </div>
 
+      {/* Sub-navigation bar when in MIX & MATCH */}
+      {section === 'mix' && (
+        <div className="lcd-subtab-bar" role="tablist" aria-label="Mix and Match Override Categories">
+          {MIX_SUBTABS.map((sub) => (
+            <button
+              key={sub.id}
+              type="button"
+              role="tab"
+              aria-selected={mixSub === sub.id}
+              className={`lcd-subtab-btn ${mixSub === sub.id ? 'is-active' : ''}`}
+              onClick={() => {
+                soundEngine.playKeyPress(false);
+                setMixSub(sub.id);
+              }}
+            >
+              {sub.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="lcd-bios-body" ref={bodyRef}>
         {/* 1. 32 COMPLETE DEVICE THEMES */}
         {section === 'theme' && (
@@ -297,17 +349,15 @@ export default function LcdSysMenu({
           </div>
         )}
 
-        {/* 2. MIX & MATCH (CLOCK, SCREEN, FILTERS) */}
-        {section === 'mix' && (
+        {/* 2. MIX & MATCH: INDEPENDENT 15 CLOCKS / 16 SCREENS / 32 CHASSIS / 4 FILTERS */}
+        {section === 'mix' && mixSub === 'clock' && (
           <div className="lcd-bios-list">
-            {mixItems.map((item, idx) => {
+            {CLOCK_STYLES.map((cs, idx) => {
               const isCursor = cursor === idx;
-              const isActive =
-                (item.kind === 'clock' && state.clockStyle === item.id) ||
-                (item.kind === 'screen' && state.screenId === item.id);
+              const isActive = state.clockStyle === cs.id;
               return (
                 <button
-                  key={`${item.kind}-${item.id || item.key}`}
+                  key={cs.id}
                   type="button"
                   data-cursor-idx={idx}
                   className={`lcd-row lcd-row-btn ${isCursor ? 'is-cursor' : ''} ${
@@ -319,9 +369,92 @@ export default function LcdSysMenu({
                   }}
                 >
                   <span className="lcd-row-arrow">{isCursor ? '▸' : ' '}</span>
-                  <span className="lcd-row-code">{item.code}</span>
-                  <span className="lcd-row-main">{item.label}</span>
+                  <span className="lcd-row-code">{cs.code}</span>
+                  <span className="lcd-row-main">{cs.name}</span>
+                  <span className="lcd-row-meta">{cs.short}</span>
                   {isActive && <span className="lcd-row-tag">ACT</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {section === 'mix' && mixSub === 'screen' && (
+          <div className="lcd-bios-list">
+            {SCREEN_PALETTES.map((sp, idx) => {
+              const isCursor = cursor === idx;
+              const isActive = state.screenId === sp.id;
+              return (
+                <button
+                  key={sp.id}
+                  type="button"
+                  data-cursor-idx={idx}
+                  className={`lcd-row lcd-row-btn ${isCursor ? 'is-cursor' : ''} ${
+                    isActive ? 'is-selected' : ''
+                  }`}
+                  onClick={() => {
+                    setCursor(idx);
+                    executeItem(idx);
+                  }}
+                >
+                  <span className="lcd-row-arrow">{isCursor ? '▸' : ' '}</span>
+                  <span className="lcd-row-code">{sp.code}</span>
+                  <span className="lcd-row-main">{sp.name.toUpperCase()}</span>
+                  {isActive && <span className="lcd-row-tag">ACT</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {section === 'mix' && mixSub === 'chassis' && (
+          <div className="lcd-bios-list">
+            {CHASSIS_THEMES.map((t, idx) => {
+              const isCursor = cursor === idx;
+              const isActive = state.themeId === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-cursor-idx={idx}
+                  className={`lcd-row lcd-row-btn ${isCursor ? 'is-cursor' : ''} ${
+                    isActive ? 'is-selected' : ''
+                  }`}
+                  onClick={() => {
+                    setCursor(idx);
+                    executeItem(idx);
+                  }}
+                >
+                  <span className="lcd-row-arrow">{isCursor ? '▸' : ' '}</span>
+                  <span className="lcd-row-code">{t.code}</span>
+                  <span className="lcd-row-main">{t.name}</span>
+                  <span className="lcd-row-meta">SHELL ONLY</span>
+                  {isActive && <span className="lcd-row-tag">ACT</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {section === 'mix' && mixSub === 'filters' && (
+          <div className="lcd-bios-list">
+            {filterItems.map((flt, idx) => {
+              const isCursor = cursor === idx;
+              return (
+                <button
+                  key={flt.key}
+                  type="button"
+                  data-cursor-idx={idx}
+                  className={`lcd-row lcd-row-btn ${isCursor ? 'is-cursor' : ''}`}
+                  onClick={() => {
+                    setCursor(idx);
+                    executeItem(idx);
+                  }}
+                >
+                  <span className="lcd-row-arrow">{isCursor ? '▸' : ' '}</span>
+                  <span className="lcd-row-code">{flt.code}</span>
+                  <span className="lcd-row-main">{flt.label}</span>
+                  <span className="lcd-row-tag">{flt.val}</span>
                 </button>
               );
             })}

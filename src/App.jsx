@@ -616,6 +616,8 @@ export default function App() {
     '--scr-fg-dim': screenPalette.fgDim,
     '--scr-accent': screenPalette.accent,
     '--scr-ghost': screenPalette.ghost,
+    '--scr-shadow': screenPalette.shadow,
+    '--scr-grid-gap': screenPalette.gridGap,
     '--scr-glow': screenPalette.glow,
   };
 

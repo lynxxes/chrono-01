@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chrono-01-cache-v2';
+const CACHE_NAME = 'chrono-01-cache-v3';
 const CORE_ASSETS = [
   './',
   './index.html',

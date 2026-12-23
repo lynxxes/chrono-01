@@ -93,22 +93,31 @@ export const POMODORO_PROTOCOLS = [
     longBreakMin: 15,
     cyclesBeforeLong: 4,
     mode: 'countdown',
-    description: 'Dial Focus & Break minutes directly via the knurled roller',
+    description: 'Dial Focus & Break minutes directly via the knurled wheel',
   },
 ];
 
 export const PROTOCOL_MAP = Object.fromEntries(POMODORO_PROTOCOLS.map((p) => [p.id, p]));
 
 export const CLOCK_STYLES = [
-  { id: 'split-flap', code: '01', name: 'Split-Flap Mechanical Drum', short: 'FLAP' },
-  { id: 'seven-segment', code: '02', name: '7-Segment Retro LED', short: '7SEG' },
-  { id: 'nixie-tube', code: '03', name: 'Nixie Tube Array', short: 'NIXIE' },
-  { id: 'dot-matrix', code: '04', name: 'Dot-Matrix Handheld LCD', short: 'DOTS' },
-  { id: 'vfd', code: '05', name: 'VFD Vacuum Fluorescent', short: 'VFD' },
-  { id: 'braun-analog', code: '06', name: 'Braun Analog Sweep', short: 'DIAL' },
-  { id: 'flip-dot', code: '07', name: 'Flip-Dot Electromechanical', short: 'DISC' },
-  { id: 'telemetry-bar', code: '08', name: 'Tactical Telemetry Bar', short: 'RADAR' },
+  { id: 'split-flap', code: '01', name: 'DIGITAL SPLIT-FLAP', short: 'FLAP' },
+  { id: 'seven-segment', code: '02', name: '7-SEGMENT CLASSIC LCD', short: '7SEG' },
+  { id: 'starburst-14', code: '03', name: '14-SEGMENT STARBURST', short: '14SG' },
+  { id: 'dot-matrix', code: '04', name: '5X7 DOT-MATRIX', short: '5X7' },
+  { id: 'casio-field', code: '05', name: 'CASIO FIELD LCD', short: 'CASO' },
+  { id: 'braun-analog', code: '06', name: 'BRAUN ANALOG SWEEP', short: 'DIAL' },
+  { id: 'flip-dot', code: '07', name: 'FLIP-DOT MATRIX', short: 'DISC' },
+  { id: 'vfd', code: '08', name: 'VFD FLUORESCENT BAR', short: 'VFD' },
+  { id: 'nixie-wireframe', code: '09', name: 'NIXIE WIREFRAME', short: 'NIXE' },
+  { id: 'twin-dial', code: '10', name: 'TWIN-DIAL CHRONOGRAPH', short: 'TWIN' },
+  { id: 'sonar-radar', code: '11', name: 'SONAR / RADAR SWEEP', short: 'SONR' },
+  { id: 'pixel-hourglass', code: '12', name: 'PIXEL HOURGLASS', short: 'SAND' },
+  { id: 'binary-bcd', code: '13', name: 'BINARY BCD MATRIX', short: 'BCD' },
+  { id: 'vernier-tuner', code: '14', name: 'VERNIER TUNER SCALE', short: 'TUNE' },
+  { id: 'telemetry-bar', code: '15', name: 'TACTICAL TELEMETRY', short: 'TELE' },
 ];
+
+export const CLOCK_STYLE_MAP = Object.fromEntries(CLOCK_STYLES.map((c) => [c.id, c]));
 
 export const TICK_PROFILES = [
   { id: 'mechanical-escapement', code: '01', name: 'MECHANICAL ESCAPEMENT', desc: 'Crisp alternating tick-tock' },
