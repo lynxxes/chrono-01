@@ -1,10 +1,13 @@
-const CACHE_NAME = 'chrono-01-cache-v4';
+const CACHE_NAME = 'chrono-01-cache-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg',
-  './icon-maskable.svg',
+  './favicon-32.png',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-512-maskable.png',
 ];
 
 self.addEventListener('install', (event) => {
