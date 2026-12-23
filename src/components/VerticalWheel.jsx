@@ -1,9 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 
 export default function VerticalWheel({ onStep, contextLabel, valueLabel }) {
   const [offsetPx, setOffsetPx] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const slotRef = useRef(null);
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
 
   const dragRef = useRef({
     active: false,
@@ -12,13 +15,28 @@ export default function VerticalWheel({ onStep, contextLabel, valueLabel }) {
     lastTime: 0,
   });
 
-  const stepThreshold = 20;
+  const stepThreshold = 18;
 
   const triggerStep = (dir, velocity = 1) => {
-    setOffsetPx((prev) => (prev + dir * 12) % 240);
+    setOffsetPx((prev) => (prev - dir * 10) % 240);
     soundEngine.playRollerDetent(velocity);
-    onStep(dir);
+    onStepRef.current(dir);
   };
+
+  // Attach native non-passive wheel listener to prevent console warnings on mousewheel scroll
+  useEffect(() => {
+    const el = slotRef.current;
+    if (!el) return undefined;
+    const onNativeWheel = (e) => {
+      e.preventDefault();
+      const dir = e.deltaY < 0 ? 1 : -1;
+      setOffsetPx((prev) => (prev - dir * 10) % 240);
+      soundEngine.playRollerDetent(1.15);
+      onStepRef.current(dir);
+    };
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onNativeWheel);
+  }, []);
 
   const handlePointerDown = (e) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -47,13 +65,10 @@ export default function VerticalWheel({ onStep, contextLabel, valueLabel }) {
     setOffsetPx((prev) => (prev + dy) % 240);
 
     while (Math.abs(st.accumPx) >= stepThreshold) {
-      // Dragging UP (negative dy) increments value / moves cursor up;
-      // pass natural scroll direction: dir = +1 for dragging down (next item / decrease?),
-      // Wait: let's make dir explicit: +1 = UP (increase MIN/VOL, cursor UP), -1 = DOWN (decrease MIN/VOL, cursor DOWN)
       const dir = st.accumPx < 0 ? 1 : -1;
       st.accumPx += dir * stepThreshold;
       soundEngine.playRollerDetent(velocity * 7);
-      onStep(dir);
+      onStepRef.current(dir);
     }
   };
 
@@ -69,40 +84,24 @@ export default function VerticalWheel({ onStep, contextLabel, valueLabel }) {
     setDragging(false);
   };
 
-  const handleWheel = (e) => {
-    e.preventDefault();
-    // Scroll wheel up (deltaY < 0) => dir +1, down => dir -1
-    const dir = e.deltaY < 0 ? 1 : -1;
-    triggerStep(dir, 1.15);
-  };
-
   return (
-    <div className="vwheel-module" aria-label="Machined Vertical Knurled Scroll Wheel">
+    <div className="vwheel-module" aria-label="Machined Cylindrical Knurled Scroll Roller">
       <div className="vwheel-meta-top">
         <span className="vwheel-mode-tag">{contextLabel}</span>
         <span className="vwheel-val-tag">{valueLabel}</span>
       </div>
 
-      <div className="vwheel-frame">
-        <button
-          type="button"
-          className="vwheel-nudge"
-          aria-label="Scroll wheel up"
-          onClick={() => triggerStep(1, 1)}
-        >
-          ▲
-        </button>
-
+      <div className="vwheel-housing">
         <div
-          className={`vwheel-well ${dragging ? 'is-dragging' : ''}`}
+          ref={slotRef}
+          className={`vwheel-slot ${dragging ? 'is-dragging' : ''}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          onWheel={handleWheel}
           role="slider"
           aria-orientation="vertical"
-          aria-label={`Vertical knurled scroll wheel (${contextLabel})`}
+          aria-label={`Machined diamond-knurled roller (${contextLabel})`}
           aria-valuetext={valueLabel}
           tabIndex={0}
           onKeyDown={(e) => {
@@ -116,21 +115,14 @@ export default function VerticalWheel({ onStep, contextLabel, valueLabel }) {
           }}
         >
           <div
-            className="vwheel-drum"
-            style={{ backgroundPosition: `0 ${offsetPx}px` }}
+            className="vwheel-cylinder"
+            style={{ backgroundPosition: `0 ${offsetPx}px, 0 ${offsetPx}px, 0 ${offsetPx}px` }}
           >
-            <div className="vwheel-sheen" />
+            <div className="vwheel-diamond-mesh" style={{ backgroundPosition: `0 ${offsetPx}px` }} />
+            <div className="vwheel-cyl-lighting" />
           </div>
+          <div className="vwheel-slot-bevel" aria-hidden="true" />
         </div>
-
-        <button
-          type="button"
-          className="vwheel-nudge"
-          aria-label="Scroll wheel down"
-          onClick={() => triggerStep(-1, 1)}
-        >
-          ▼
-        </button>
       </div>
     </div>
   );

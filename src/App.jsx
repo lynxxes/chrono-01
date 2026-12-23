@@ -34,6 +34,10 @@ export default function App() {
   const [state, setState] = useState(() => loadState());
   const [screenMode, setScreenMode] = useState('clock'); // 'clock' | 'log' | 'sys'
   const [lcdBlinkKey, setLcdBlinkKey] = useState(0);
+  const [importStatus, setImportStatus] = useState('');
+
+  // Minimal retro text-input prompt ONLY when renaming a Mission or Habit via physical OK
+  const [textPrompt, setTextPrompt] = useState(null); // { kind: 'mission'|'habits', index, value }
 
   // Drift-proof timer state
   const protocol = PROTOCOL_MAP[state.protocolId] || POMODORO_PROTOCOLS[0];
@@ -45,14 +49,16 @@ export default function App() {
   const [durationMs, setDurationMs] = useState(initialMs);
   const [displayMs, setDisplayMs] = useState(initialMs);
 
-  // Drift-proof timestamp refs & menu hardware bridges
+  // Refs for drift-proof timestamps, Wake Lock, BK long-press, and active menu hardware handlers
   const targetEndTimestampRef = useRef(null);
   const stopwatchOriginRef = useRef(null);
   const remainingSnapshotRef = useRef(initialMs);
   const lastTickSecondRef = useRef(Math.ceil(initialMs / 1000));
   const wakeLockRef = useRef(null);
-  const menuWheelHandlerRef = useRef(null);
-  const menuSelectHandlerRef = useRef(null);
+  const menuHandlersRef = useRef(null);
+  const bkHoldTimerRef = useRef(null);
+  const bkHeldTriggeredRef = useRef(false);
+  const fileInputRef = useRef(null);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -68,17 +74,10 @@ export default function App() {
     });
   }, []);
 
-  const registerWheelHandler = useCallback((fn) => {
-    menuWheelHandlerRef.current = fn;
+  const registerHardwareHandlers = useCallback((handlers) => {
+    menuHandlersRef.current = handlers;
     return () => {
-      if (menuWheelHandlerRef.current === fn) menuWheelHandlerRef.current = null;
-    };
-  }, []);
-
-  const registerSelectHandler = useCallback((fn) => {
-    menuSelectHandlerRef.current = fn;
-    return () => {
-      if (menuSelectHandlerRef.current === fn) menuSelectHandlerRef.current = null;
+      if (menuHandlersRef.current === handlers) menuHandlersRef.current = null;
     };
   }, []);
 
@@ -87,13 +86,13 @@ export default function App() {
     saveState(state);
   }, [state]);
 
-  // Sync browser theme-color with active chassis
+  // Sync browser theme-color
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme.chassisBase);
   }, [theme.chassisBase]);
 
-  // Unlock Web Audio cleanly on first user interaction
+  // Unlock Web Audio cleanly on first user gesture
   useEffect(() => {
     const unlockOnce = () => {
       soundEngine.setVolumes(stateRef.current.volumes);
@@ -127,7 +126,6 @@ export default function App() {
     }
   }, [state.radioEnabled, state.stationIndex]);
 
-  // Continuous Nixie 60Hz hum tick profile
   useEffect(() => {
     const active =
       isRunning &&
@@ -138,7 +136,6 @@ export default function App() {
     return () => soundEngine.setNixieTickHum(false);
   }, [isRunning, phase, state.tickEnabled, state.tickProfile]);
 
-  // Auto-reset habits at local midnight
   useEffect(() => {
     const id = window.setInterval(() => {
       setState((prev) => reconcileMidnightHabits(prev));
@@ -153,7 +150,7 @@ export default function App() {
         wakeLockRef.current = await navigator.wakeLock.request('screen');
       }
     } catch {
-      // Fallback gracefully when Wake Lock API is unsupported
+      // Unsupported browser fallback
     }
   }, []);
 
@@ -283,7 +280,7 @@ export default function App() {
   }, [isRunning, requestWakeLock, syncClockNow]);
 
   // =========================================================================
-  // STATE UPDATERS & HARDWARE ACTIONS
+  // STATE UPDATERS & PHYSICAL HARDWARE ACTIONS
   // =========================================================================
   const updateState = useCallback((patch) => {
     setState((prev) => ({ ...prev, ...patch }));
@@ -328,7 +325,7 @@ export default function App() {
     }
   }, [state.protocolId, state.customFocusMin, state.customBreakMin, phase, isRunning]);
 
-  const handleToggleStartPause = () => {
+  const handleToggleStartPause = useCallback(() => {
     soundEngine.ensureContext();
     const isStopwatch = protocol.mode === 'stopwatch' && phase === 'focus';
 
@@ -364,58 +361,10 @@ export default function App() {
       }
       setIsRunning(true);
     }
-  };
+  }, [isRunning, phase, protocol, state.customFocusMin]);
 
-  // Hero button acts as START/PAUSE in Clock Mode, or OK/SELECT in LOG/SYS Menu Mode
-  const handleHeroPress = () => {
-    if (screenMode !== 'clock') {
-      menuSelectHandlerRef.current?.();
-      return;
-    }
-    handleToggleStartPause();
-  };
-
-  // Vertical knurled wheel context behavior:
-  // - Menu Mode: scrolls highlighted menu cursor up/down
-  // - Clock Mode (Idle): scrolls Focus minutes (5-90)
-  // - Clock Mode (Running): adjusts Ambience Radio volume
-  const handleWheelStep = (dir) => {
-    if (screenMode !== 'clock') {
-      menuWheelHandlerRef.current?.(dir);
-      return;
-    }
-
-    if (isRunning) {
-      const nextVol = Math.min(
-        1,
-        Math.max(0, Math.round((state.volumes.radio + dir * 0.05) * 20) / 20)
-      );
-      const nextVolumes = { ...state.volumes, radio: nextVol };
-      soundEngine.setVolumes(nextVolumes);
-      updateState({
-        volumes: nextVolumes,
-        radioEnabled: nextVol > 0 ? true : false,
-      });
-      return;
-    }
-
-    // Idle clock mode: adjust minutes (5-90)
-    if (protocol.mode === 'stopwatch' && phase === 'focus') return;
-    const minMs = 5 * 60_000;
-    const maxMs = 90 * 60_000;
-    const nextMs = Math.min(maxMs, Math.max(minMs, remainingSnapshotRef.current + dir * 60_000));
-    remainingSnapshotRef.current = nextMs;
-    setDurationMs(nextMs);
-    setDisplayMs(nextMs);
-    const mins = Math.round(nextMs / 60_000);
-    if (state.protocolId === 'custom') {
-      if (phase === 'focus') updateState({ customFocusMin: mins });
-      else updateState({ customBreakMin: Math.min(60, mins) });
-    }
-  };
-
-  const handleResetTimer = () => {
-    soundEngine.playKeyPress(false);
+  const handleResetTimer = useCallback(() => {
+    soundEngine.playMissionStamp();
     setIsRunning(false);
     targetEndTimestampRef.current = null;
     stopwatchOriginRef.current = null;
@@ -427,9 +376,9 @@ export default function App() {
     setDisplayMs(ms);
     remainingSnapshotRef.current = ms;
     lastTickSecondRef.current = Math.ceil(ms / 1000);
-  };
+  }, [cycleBlock, phase, protocol, state.customBreakMin, state.customFocusMin]);
 
-  const handleSkipPhase = () => {
+  const handleSkipPhase = useCallback(() => {
     soundEngine.playKeyPress(false);
     const isStopwatch = protocol.mode === 'stopwatch' && phase === 'focus';
     if (isStopwatch) {
@@ -462,7 +411,155 @@ export default function App() {
       setDisplayMs(focMs);
       remainingSnapshotRef.current = focMs;
     }
+  }, [cycleBlock, handlePhaseComplete, isRunning, phase, protocol, state.customBreakMin, state.customFocusMin]);
+
+  // 1. Physical Hero START / PAUSE / OK Key
+  const handleHeroPress = useCallback(() => {
+    if (screenMode !== 'clock') {
+      menuHandlersRef.current?.onOk?.();
+      return;
+    }
+    handleToggleStartPause();
+  }, [handleToggleStartPause, screenMode]);
+
+  // 2. Physical Vertical Knurled Wheel
+  const handleWheelStep = useCallback(
+    (dir) => {
+      if (screenMode !== 'clock') {
+        menuHandlersRef.current?.onWheel?.(dir);
+        return;
+      }
+
+      if (isRunning) {
+        const nextVol = Math.min(
+          1,
+          Math.max(0, Math.round((stateRef.current.volumes.radio + dir * 0.05) * 20) / 20)
+        );
+        const nextVolumes = { ...stateRef.current.volumes, radio: nextVol };
+        soundEngine.setVolumes(nextVolumes);
+        updateState({
+          volumes: nextVolumes,
+          radioEnabled: nextVol > 0,
+        });
+        return;
+      }
+
+      if (protocol.mode === 'stopwatch' && phase === 'focus') return;
+      const minMs = 5 * 60_000;
+      const maxMs = 90 * 60_000;
+      const nextMs = Math.min(maxMs, Math.max(minMs, remainingSnapshotRef.current + dir * 60_000));
+      remainingSnapshotRef.current = nextMs;
+      setDurationMs(nextMs);
+      setDisplayMs(nextMs);
+      const mins = Math.round(nextMs / 60_000);
+      if (stateRef.current.protocolId === 'custom') {
+        if (phase === 'focus') updateState({ customFocusMin: mins });
+        else updateState({ customBreakMin: Math.min(60, mins) });
+      }
+    },
+    [isRunning, phase, protocol.mode, screenMode, updateState]
+  );
+
+  // 3. Physical Recessed ◀ and ▶ Stepper Keys
+  const handleStepperPress = useCallback(
+    (dir) => {
+      soundEngine.playKeyPress(false);
+      if (screenMode !== 'clock') {
+        menuHandlersRef.current?.onStepLR?.(dir);
+        return;
+      }
+
+      // Clock Mode: ◀ cycles active Mission, ▶ cycles Ambience Radio Station (and toggles radio on/off cleanly)
+      if (dir < 0) {
+        setState((prev) => ({
+          ...prev,
+          activeMissionIndex: (prev.activeMissionIndex + 1) % prev.missions.length,
+        }));
+      } else {
+        setState((prev) => {
+          if (!prev.radioEnabled) {
+            return { ...prev, radioEnabled: true };
+          }
+          if (prev.stationIndex === AMBIENCE_STATIONS.length - 1) {
+            return { ...prev, stationIndex: 0, radioEnabled: false };
+          }
+          return { ...prev, stationIndex: prev.stationIndex + 1, radioEnabled: true };
+        });
+      }
+    },
+    [screenMode]
+  );
+
+  // 4. Physical Top-Right BK Pill Key (Short-press = Back/Skip, Long-press = Reset in Clock Mode)
+  const handleBkPointerDown = () => {
+    soundEngine.playKeyPress(false);
+    bkHeldTriggeredRef.current = false;
+    if (screenMode === 'clock' && !textPrompt) {
+      bkHoldTimerRef.current = window.setTimeout(() => {
+        bkHeldTriggeredRef.current = true;
+        handleResetTimer();
+      }, 550);
+    }
   };
+
+  const handleBkPointerUp = () => {
+    soundEngine.playKeyRelease(false);
+    if (bkHoldTimerRef.current) {
+      window.clearTimeout(bkHoldTimerRef.current);
+      bkHoldTimerRef.current = null;
+    }
+    if (bkHeldTriggeredRef.current) return;
+
+    if (textPrompt) {
+      setTextPrompt(null);
+      return;
+    }
+    if (screenMode !== 'clock') {
+      menuHandlersRef.current?.onBack?.();
+      return;
+    }
+    handleSkipPhase();
+  };
+
+  const handleBkPointerCancel = () => {
+    if (bkHoldTimerRef.current) {
+      window.clearTimeout(bkHoldTimerRef.current);
+      bkHoldTimerRef.current = null;
+    }
+  };
+
+  // Optional desktop keyboard shortcuts mapped 1:1 to physical keys (paused while typing in rename prompt)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (textPrompt) return;
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        soundEngine.playRollerDetent(1);
+        handleWheelStep(1);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        soundEngine.playRollerDetent(1);
+        handleWheelStep(-1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleStepperPress(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleStepperPress(1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        soundEngine.playKeyPress(true);
+        handleHeroPress();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        if (screenMode !== 'clock') {
+          menuHandlersRef.current?.onBack?.();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [textPrompt, handleWheelStep, handleStepperPress, handleHeroPress, screenMode]);
 
   const handleToggleHabit = (idx) => {
     const today = getLocalDateKey();
@@ -497,20 +594,32 @@ export default function App() {
     a.download = `chrono-01-save-${getLocalDateKey()}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    setImportStatus('EXPORTED SAVE JSON');
   };
 
-  const handleImportSave = (parsed) => {
-    const sanitized = sanitizeImportedState(parsed);
-    setState(sanitized);
-    const nextProto = PROTOCOL_MAP[sanitized.protocolId] || POMODORO_PROTOCOLS[0];
-    setIsRunning(false);
-    targetEndTimestampRef.current = null;
-    stopwatchOriginRef.current = null;
-    setPhase('focus');
-    const ms = getProtocolFocusMs(nextProto, sanitized.customFocusMin);
-    setDurationMs(ms);
-    setDisplayMs(ms);
-    remainingSnapshotRef.current = ms;
+  const handleImportFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const sanitized = sanitizeImportedState(parsed);
+      setState(sanitized);
+      const nextProto = PROTOCOL_MAP[sanitized.protocolId] || POMODORO_PROTOCOLS[0];
+      setIsRunning(false);
+      targetEndTimestampRef.current = null;
+      stopwatchOriginRef.current = null;
+      setPhase('focus');
+      const ms = getProtocolFocusMs(nextProto, sanitized.customFocusMin);
+      setDurationMs(ms);
+      setDisplayMs(ms);
+      remainingSnapshotRef.current = ms;
+      soundEngine.playMissionStamp();
+      setImportStatus('IMPORTED SAVE JSON OK');
+    } catch {
+      setImportStatus('ERROR: INVALID JSON');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleFactoryReset = () => {
@@ -526,6 +635,32 @@ export default function App() {
     setDisplayMs(ms);
     remainingSnapshotRef.current = ms;
     soundEngine.stopRadio();
+    setImportStatus('FACTORY DEFAULTS RESTORED');
+  };
+
+  const handleSaveTextPrompt = (e) => {
+    e.preventDefault();
+    if (!textPrompt) return;
+    soundEngine.playMissionStamp();
+    if (textPrompt.kind === 'mission') {
+      const clean = textPrompt.value.trim().toUpperCase().slice(0, 36) || `MISSION ${textPrompt.index + 1}`;
+      setState((prev) => ({
+        ...prev,
+        missions: prev.missions.map((m, i) => (i === textPrompt.index ? { ...m, title: clean } : m)),
+      }));
+    } else if (textPrompt.kind === 'habits') {
+      setState((prev) => ({
+        ...prev,
+        habits: prev.habits.map((h, i) => {
+          const clean = (textPrompt.values[i] || h.label)
+            .toUpperCase()
+            .replace(/[^A-Z0-9-]/g, '')
+            .slice(0, 4);
+          return { ...h, label: clean || h.label };
+        }),
+      }));
+    }
+    setTextPrompt(null);
   };
 
   // Telemetry derivations
@@ -611,14 +746,13 @@ export default function App() {
     '--specular': theme.specular,
     '--backdrop': theme.backdrop,
     '--scr-bg': screenPalette.bg,
+    '--scr-bg-center': screenPalette.bgCenter,
     '--scr-bg-deep': screenPalette.bgDeep,
     '--scr-fg': screenPalette.fg,
     '--scr-fg-dim': screenPalette.fgDim,
-    '--scr-accent': screenPalette.accent,
     '--scr-ghost': screenPalette.ghost,
     '--scr-shadow': screenPalette.shadow,
     '--scr-grid-gap': screenPalette.gridGap,
-    '--scr-glow': screenPalette.glow,
   };
 
   return (
@@ -627,7 +761,6 @@ export default function App() {
         className={`desk-chassis surface-${theme.surface}`}
         aria-label="CHRONO-01 Horizontal Desk Chronograph"
       >
-        {/* Subtle Material Grain & Specular Rim */}
         <div className="chassis-grain-layer" aria-hidden="true" />
         <div className="chassis-edge-highlight" aria-hidden="true" />
 
@@ -638,7 +771,7 @@ export default function App() {
         <span className="hex-screw hex-br" aria-hidden="true" />
 
         {/* ================================================================ */}
-        {/* 1. TOP SLIM HEADER BAR                                           */}
+        {/* 1. TOP SLIM HEADER BAR: CHRONO-01 | LOG | SYS | BK | LED         */}
         {/* ================================================================ */}
         <header className="slim-header-bar">
           <div className="header-brand">
@@ -664,6 +797,17 @@ export default function App() {
             >
               SYS
             </button>
+            <button
+              type="button"
+              className="pill-key"
+              title="Back / Exit menu — In Clock: tap to skip phase, hold to reset"
+              onPointerDown={handleBkPointerDown}
+              onPointerUp={handleBkPointerUp}
+              onPointerLeave={handleBkPointerCancel}
+              onPointerCancel={handleBkPointerCancel}
+            >
+              BK
+            </button>
             <span
               className={`status-led-dome ${ledStatusClass}`}
               role="status"
@@ -674,11 +818,11 @@ export default function App() {
         </header>
 
         {/* ================================================================ */}
-        {/* MAIN TWO-ZONE BODY: LEFT ~70% GIANT LCD / RIGHT ~30% CONTROLS    */}
+        {/* MAIN TWO-ZONE SPLIT: LEFT ~70% PASSIVE LCD / RIGHT ~30% CONTROLS */}
         {/* ================================================================ */}
         <div className="chassis-body-split">
-          {/* 2. LEFT MAIN STAGE (~70%): THE SINGLE UNIFIED GIANT RECESSED LCD */}
-          <section className="lcd-stage-column" aria-label="Unified Recessed LCD Viewport">
+          {/* 2. LEFT MAIN STAGE: 100% NON-TOUCHSCREEN PASSIVE REFLECTIVE LCD */}
+          <section className="lcd-stage-column" aria-label="Passive Monochrome Reflective LCD">
             <div className="giant-lcd-bezel">
               <div className={lcdFilterClasses}>
                 <div key={lcdBlinkKey} className="lcd-viewport-inner lcd-refresh-blink">
@@ -695,13 +839,6 @@ export default function App() {
                       missionIndex={state.activeMissionIndex}
                       station={station}
                       radioEnabled={state.radioEnabled}
-                      onToggleRadio={() => {
-                        soundEngine.playToggleSwitch(!state.radioEnabled);
-                        updateState({ radioEnabled: !state.radioEnabled });
-                      }}
-                      onSkipPhase={handleSkipPhase}
-                      onResetTimer={handleResetTimer}
-                      isFlowtimeFocus={protocol.mode === 'stopwatch' && phase === 'focus'}
                       screenPalette={screenPalette}
                     />
                   )}
@@ -711,12 +848,6 @@ export default function App() {
                       missions={state.missions}
                       activeMissionIndex={state.activeMissionIndex}
                       onSelectMission={(idx) => updateState({ activeMissionIndex: idx })}
-                      onUpdateMissionTitle={(idx, title) =>
-                        setState((prev) => ({
-                          ...prev,
-                          missions: prev.missions.map((m, i) => (i === idx ? { ...m, title } : m)),
-                        }))
-                      }
                       onToggleMissionDone={(idx) =>
                         setState((prev) => ({
                           ...prev,
@@ -733,18 +864,24 @@ export default function App() {
                           missions: prev.missions.map((m) => ({ ...m, done: false, stampedAt: null })),
                         }))
                       }
+                      onRequestRenameMission={(idx) =>
+                        setTextPrompt({
+                          kind: 'mission',
+                          index: idx,
+                          value: state.missions[idx]?.title || '',
+                        })
+                      }
                       habits={state.habits}
                       onToggleHabit={handleToggleHabit}
-                      onUpdateHabitLabel={(idx, label) =>
-                        setState((prev) => ({
-                          ...prev,
-                          habits: prev.habits.map((h, i) => (i === idx ? { ...h, label } : h)),
-                        }))
+                      onRequestRenameHabit={() =>
+                        setTextPrompt({
+                          kind: 'habits',
+                          values: state.habits.map((h) => h.label),
+                        })
                       }
                       dailyStats={state.dailyStats}
                       onClose={() => switchScreenMode('clock')}
-                      registerWheelHandler={registerWheelHandler}
-                      registerSelectHandler={registerSelectHandler}
+                      registerHardwareHandlers={registerHardwareHandlers}
                     />
                   )}
 
@@ -755,16 +892,16 @@ export default function App() {
                       onUpdateState={updateState}
                       onSelectProtocol={selectProtocol}
                       onExportSave={handleExportSave}
-                      onImportSave={handleImportSave}
+                      onTriggerImport={() => fileInputRef.current?.click()}
                       onFactoryReset={handleFactoryReset}
+                      importStatus={importStatus}
                       onClose={() => switchScreenMode('clock')}
-                      registerWheelHandler={registerWheelHandler}
-                      registerSelectHandler={registerSelectHandler}
+                      registerHardwareHandlers={registerHardwareHandlers}
                     />
                   )}
                 </div>
 
-                {/* Optical / Surface Glass Overlays */}
+                {/* Passive Optical / Polarizer Overlays */}
                 <div className="screen-overlay-scanlines" aria-hidden="true" />
                 <div className="screen-overlay-grid" aria-hidden="true" />
                 <div className="screen-overlay-grain" aria-hidden="true" />
@@ -774,16 +911,38 @@ export default function App() {
             </div>
           </section>
 
-          {/* 3. RIGHT CONTROL COLUMN (~30%): WHEEL + HERO BUTTON + SPEAKER */}
-          <aside className="right-control-column" aria-label="Hardware Control Column">
-            {/* Top: Machined Vertical Knurled Metal Scroll Wheel */}
+          {/* 3. RIGHT CONTROL COLUMN (~30%): WHEEL + ◀▶ STEPPER + START/OK + SPEAKER */}
+          <aside className="right-control-column" aria-label="Physical Hardware Control Column">
+            {/* Top: Realistic Machined Cylindrical Diamond-Knurled Roller */}
             <VerticalWheel
               onStep={handleWheelStep}
               contextLabel={wheelContextLabel}
               valueLabel={wheelValueLabel}
             />
 
-            {/* Middle: Bold Softly Beveled Hero START / PAUSE / OK Button */}
+            {/* Middle: Compact Recessed ◀ and ▶ Matte-Beveled Stepper Keys */}
+            <div className="stepper-key-pair" role="group" aria-label="Left and Right Stepper Keys">
+              <button
+                type="button"
+                className="stepper-key"
+                aria-label={screenMode === 'clock' ? 'Cycle active mission' : 'Previous tab or value'}
+                onPointerUp={() => soundEngine.playKeyRelease(false)}
+                onClick={() => handleStepperPress(-1)}
+              >
+                ◀
+              </button>
+              <button
+                type="button"
+                className="stepper-key"
+                aria-label={screenMode === 'clock' ? 'Cycle ambience radio station' : 'Next tab or value'}
+                onPointerUp={() => soundEngine.playKeyRelease(false)}
+                onClick={() => handleStepperPress(1)}
+              >
+                ▶
+              </button>
+            </div>
+
+            {/* Lower-Middle: Hero START / PAUSE / OK Key */}
             <button
               type="button"
               className={`hero-start-key ${isRunning && screenMode === 'clock' ? 'is-running' : ''}`}
@@ -804,7 +963,105 @@ export default function App() {
             </div>
           </aside>
         </div>
+
+        {/* Hidden file input for JSON save import triggered via physical OK in SYS */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          onChange={handleImportFileChange}
+        />
       </main>
+
+      {/* Minimal Retro Text-Input Prompt (ONLY when renaming a Mission/Habit via physical OK) */}
+      {textPrompt && (
+        <div className="retro-prompt-backdrop" role="dialog" aria-modal="true" aria-label="Hardware Text Input">
+          <form className="retro-prompt-box" onSubmit={handleSaveTextPrompt}>
+            <div className="retro-prompt-head">
+              <span>
+                {textPrompt.kind === 'mission'
+                  ? `RENAME OBJ ${String(textPrompt.index + 1).padStart(2, '0')}`
+                  : 'RENAME HABIT LABELS (4-CHAR)'}
+              </span>
+              <button
+                type="button"
+                className="retro-prompt-btn"
+                onClick={() => {
+                  soundEngine.playKeyPress(false);
+                  setTextPrompt(null);
+                }}
+              >
+                BK
+              </button>
+            </div>
+
+            {textPrompt.kind === 'mission' ? (
+              <input
+                type="text"
+                autoFocus
+                maxLength={36}
+                className="retro-prompt-input"
+                value={textPrompt.value}
+                onChange={(e) =>
+                  setTextPrompt((p) => ({ ...p, value: e.target.value.toUpperCase() }))
+                }
+              />
+            ) : (
+              <div className="retro-habit-inputs">
+                {textPrompt.values.map((val, i) => (
+                  <label key={i} className="retro-habit-field">
+                    <span>H{i + 1}</span>
+                    <input
+                      type="text"
+                      autoFocus={i === 0}
+                      maxLength={4}
+                      className="retro-prompt-input retro-prompt-input--short"
+                      value={val}
+                      onChange={(e) => {
+                        const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 4);
+                        setTextPrompt((p) => ({
+                          ...p,
+                          values: p.values.map((v, idx) => (idx === i ? clean : v)),
+                        }));
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <div className="retro-prompt-actions">
+              {textPrompt.kind === 'mission' && (
+                <button
+                  type="button"
+                  className="retro-prompt-btn"
+                  onClick={() => {
+                    const idx = textPrompt.index;
+                    const cur = state.missions[idx];
+                    if (cur && !cur.done) soundEngine.playMissionStamp();
+                    else soundEngine.playKeyPress(false);
+                    setState((prev) => ({
+                      ...prev,
+                      missions: prev.missions.map((m, i) =>
+                        i === idx
+                          ? { ...m, done: !m.done, stampedAt: !m.done ? new Date().toISOString() : null }
+                          : m
+                      ),
+                    }));
+                    setTextPrompt(null);
+                  }}
+                >
+                  STAMP DONE
+                </button>
+              )}
+              <button type="submit" className="retro-prompt-btn is-primary">
+                OK / SAVE
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

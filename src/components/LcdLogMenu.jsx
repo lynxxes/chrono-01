@@ -7,91 +7,102 @@ import {
 } from '../data/storage';
 
 const DAY_LETTERS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-const LOG_TABS = [
-  { id: 'missions', label: 'MISSIONS' },
-  { id: 'habits', label: 'HABITS' },
-  { id: 'stats', label: 'STATS' },
-];
+const LOG_TABS = ['MISSIONS', 'HABITS', 'STATS'];
 
 export default function LcdLogMenu({
   missions,
   activeMissionIndex,
   onSelectMission,
-  onUpdateMissionTitle,
   onToggleMissionDone,
   onClearDoneMissions,
+  onRequestRenameMission,
   habits,
   onToggleHabit,
-  onUpdateHabitLabel,
+  onRequestRenameHabit,
   dailyStats,
   onClose,
-  registerWheelHandler,
-  registerSelectHandler,
+  registerHardwareHandlers,
 }) {
-  const [tab, setTab] = useState('missions');
+  const [tabIdx, setTabIdx] = useState(0); // 0: MISSIONS, 1: HABITS, 2: STATS
   const [cursor, setCursor] = useState(activeMissionIndex);
-  const [editingMissionIdx, setEditingMissionIdx] = useState(null);
-  const [editingHabitIdx, setEditingHabitIdx] = useState(null);
-  const listRef = useRef(null);
+  const bodyRef = useRef(null);
 
-  const itemCount = tab === 'missions' ? missions.length : tab === 'habits' ? habits.length : 1;
+  // MISSIONS rows: 0..4 = missions, 5 = STAMP ACTIVE, 6 = UNSTAMP ALL
+  // HABITS rows: 0..3 = toggle H1..H4, 4 = RENAME SELECTED HABIT
+  const itemCount = tabIdx === 0 ? missions.length + 2 : tabIdx === 1 ? habits.length + 1 : 1;
 
   useEffect(() => {
     setCursor((c) => Math.min(Math.max(0, c), Math.max(0, itemCount - 1)));
-  }, [tab, itemCount]);
+  }, [tabIdx, itemCount]);
 
-  // Auto-scroll highlighted row into view when wheel moves cursor
   useEffect(() => {
-    const el = listRef.current?.querySelector(`[data-cursor-idx="${cursor}"]`);
+    const el = bodyRef.current?.querySelector(`[data-cursor-idx="${cursor}"]`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [cursor, tab]);
+  }, [cursor, tabIdx]);
 
-  // Register hardware wheel navigation
   useEffect(() => {
-    return registerWheelHandler((dir) => {
-      // dir +1 = wheel up (cursor -1), dir -1 = wheel down (cursor +1)
-      if (tab === 'stats') {
-        setTab(dir > 0 ? 'habits' : 'missions');
-        return;
-      }
-      setCursor((prev) => (prev - dir + itemCount) % itemCount);
-    });
-  }, [registerWheelHandler, itemCount, tab]);
-
-  // Register hardware hero button ("OK / SELECT")
-  useEffect(() => {
-    return registerSelectHandler(() => {
-      if (tab === 'missions') {
-        const m = missions[cursor];
-        if (!m) return;
-        if (activeMissionIndex !== cursor) {
-          soundEngine.playKeyPress(false);
-          onSelectMission(cursor);
+    return registerHardwareHandlers({
+      onWheel: (dir) => {
+        if (tabIdx === 2) return;
+        setCursor((prev) => {
+          const next = (prev - dir + itemCount) % itemCount;
+          if (tabIdx === 0 && next < missions.length) {
+            onSelectMission(next);
+          }
+          return next;
+        });
+      },
+      onStepLR: (dir) => {
+        setTabIdx((prev) => (prev + dir + LOG_TABS.length) % LOG_TABS.length);
+      },
+      onOk: () => {
+        if (tabIdx === 0) {
+          if (cursor < missions.length) {
+            soundEngine.playKeyPress(false);
+            onSelectMission(cursor);
+            onRequestRenameMission(cursor);
+          } else if (cursor === missions.length) {
+            const cur = missions[activeMissionIndex];
+            if (cur && !cur.done) soundEngine.playMissionStamp();
+            else soundEngine.playKeyPress(false);
+            onToggleMissionDone(activeMissionIndex);
+          } else {
+            soundEngine.playKeyPress(false);
+            onClearDoneMissions();
+          }
+        } else if (tabIdx === 1) {
+          if (cursor < habits.length) {
+            const h = habits[cursor];
+            soundEngine.playToggleSwitch(!h.checked);
+            onToggleHabit(cursor);
+          } else {
+            soundEngine.playKeyPress(false);
+            onRequestRenameHabit(0);
+          }
         } else {
-          if (!m.done) soundEngine.playMissionStamp();
-          else soundEngine.playKeyPress(false);
-          onToggleMissionDone(cursor);
+          soundEngine.playKeyPress(false);
+          onClose();
         }
-      } else if (tab === 'habits') {
-        const h = habits[cursor];
-        if (!h) return;
-        soundEngine.playToggleSwitch(!h.checked);
-        onToggleHabit(cursor);
-      } else {
+      },
+      onBack: () => {
         soundEngine.playKeyPress(false);
         onClose();
-      }
+      },
     });
   }, [
-    registerSelectHandler,
-    tab,
+    registerHardwareHandlers,
+    tabIdx,
     cursor,
+    itemCount,
     missions,
     activeMissionIndex,
     habits,
     onSelectMission,
     onToggleMissionDone,
+    onClearDoneMissions,
+    onRequestRenameMission,
     onToggleHabit,
+    onRequestRenameHabit,
     onClose,
   ]);
 
@@ -114,211 +125,98 @@ export default function LcdLogMenu({
   const maxMinutes = Math.max(25, ...chartData.map((d) => d.minutes));
 
   return (
-    <div className="lcd-bios-menu" aria-label="LOG Menu inside LCD">
-      {/* Top BIOS Header & Tabs */}
+    <div className="lcd-bios-menu" aria-label="Passive LOG LCD Menu">
+      {/* Monochrome Inverted Header & Passive Tab Strip */}
       <div className="lcd-bios-bar">
-        <span className="lcd-bios-title">LOG // LEDGER</span>
-        <div className="lcd-bios-tabs" role="tablist">
-          {LOG_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`lcd-bios-tab ${tab === t.id ? 'is-active' : ''}`}
-              onClick={() => {
-                soundEngine.playKeyPress(false);
-                setEditingMissionIdx(null);
-                setEditingHabitIdx(null);
-                setTab(t.id);
-              }}
-            >
-              {t.label}
-            </button>
+        <span className="lcd-inv-pill">LOG // LEDGER</span>
+        <div className="lcd-bios-tabs" aria-hidden="true">
+          {LOG_TABS.map((label, idx) => (
+            <span key={label} className={`lcd-bios-tab ${tabIdx === idx ? 'is-active' : ''}`}>
+              {label}
+            </span>
           ))}
         </div>
-        <button
-          type="button"
-          className="lcd-bios-exit"
-          onClick={() => {
-            soundEngine.playKeyPress(false);
-            onClose();
-          }}
-        >
-          ESC
-        </button>
       </div>
 
-      {/* Scrollable LCD Body */}
-      <div className="lcd-bios-body" ref={listRef}>
-        {tab === 'missions' && (
+      {/* Passive Scrollable LCD Body */}
+      <div className="lcd-bios-body" ref={bodyRef}>
+        {tabIdx === 0 && (
           <div className="lcd-bios-list">
             {missions.map((m, idx) => {
               const isCursor = cursor === idx;
               const isActive = activeMissionIndex === idx;
-              const isEditing = editingMissionIdx === idx;
               return (
                 <div
                   key={m.id}
                   data-cursor-idx={idx}
                   className={`lcd-row ${isCursor ? 'is-cursor' : ''} ${m.done ? 'is-done' : ''}`}
-                  onClick={() => {
-                    setCursor(idx);
-                    if (!isEditing) {
-                      soundEngine.playKeyPress(false);
-                      onSelectMission(idx);
-                    }
-                  }}
                 >
                   <span className="lcd-row-arrow">{isCursor ? '▸' : ' '}</span>
                   <span className="lcd-row-code">
-                    {isActive ? '●' : '○'} {String(idx + 1).padStart(2, '0')}
+                    {isActive ? '■' : '□'} {String(idx + 1).padStart(2, '0')}
                   </span>
-
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      autoFocus
-                      className="lcd-inline-input"
-                      value={m.title}
-                      maxLength={36}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) => onUpdateMissionTitle(idx, e.target.value.toUpperCase())}
-                      onBlur={() => setEditingMissionIdx(null)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === 'Escape') {
-                          setEditingMissionIdx(null);
-                        }
-                      }}
-                    />
-                  ) : (
-                    <span className="lcd-row-main">{m.title}</span>
-                  )}
-
-                  <div className="lcd-row-actions" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      className="lcd-act-btn"
-                      onClick={() => {
-                        soundEngine.playKeyPress(false);
-                        setCursor(idx);
-                        setEditingMissionIdx(isEditing ? null : idx);
-                      }}
-                    >
-                      {isEditing ? 'OK' : 'EDIT'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`lcd-act-btn ${m.done ? 'is-on' : ''}`}
-                      onClick={() => {
-                        setCursor(idx);
-                        if (!m.done) soundEngine.playMissionStamp();
-                        else soundEngine.playKeyPress(false);
-                        onToggleMissionDone(idx);
-                      }}
-                    >
-                      {m.done ? '[X]' : '[ ]'}
-                    </button>
-                  </div>
+                  <span className="lcd-row-main">{m.title}</span>
+                  <span className="lcd-row-tag">{m.done ? 'DONE' : 'OPEN'}</span>
                 </div>
               );
             })}
 
-            <div className="lcd-bios-foot-cmd">
-              <span>WHEEL: MOVE • START: SELECT/STAMP</span>
-              <button
-                type="button"
-                className="lcd-act-btn"
-                onClick={() => {
-                  soundEngine.playKeyPress(false);
-                  onClearDoneMissions();
-                }}
-              >
-                UNSTAMP ALL
-              </button>
+            <div
+              data-cursor-idx={missions.length}
+              className={`lcd-row lcd-row-cmd ${cursor === missions.length ? 'is-cursor' : ''}`}
+            >
+              <span className="lcd-row-arrow">{cursor === missions.length ? '▸' : ' '}</span>
+              <span className="lcd-row-code">CMD</span>
+              <span className="lcd-row-main">
+                STAMP / TOGGLE OBJ {String(activeMissionIndex + 1).padStart(2, '0')}
+              </span>
+              <span className="lcd-row-tag">OK</span>
+            </div>
+
+            <div
+              data-cursor-idx={missions.length + 1}
+              className={`lcd-row lcd-row-cmd ${cursor === missions.length + 1 ? 'is-cursor' : ''}`}
+            >
+              <span className="lcd-row-arrow">{cursor === missions.length + 1 ? '▸' : ' '}</span>
+              <span className="lcd-row-code">CLR</span>
+              <span className="lcd-row-main">UNSTAMP ALL MISSIONS</span>
+              <span className="lcd-row-tag">OK</span>
             </div>
           </div>
         )}
 
-        {tab === 'habits' && (
+        {tabIdx === 1 && (
           <div className="lcd-bios-list">
             {habits.map((h, idx) => {
               const isCursor = cursor === idx;
-              const isEditing = editingHabitIdx === idx;
               return (
                 <div
                   key={h.id}
                   data-cursor-idx={idx}
                   className={`lcd-row ${isCursor ? 'is-cursor' : ''}`}
-                  onClick={() => {
-                    setCursor(idx);
-                    if (!isEditing) {
-                      soundEngine.playToggleSwitch(!h.checked);
-                      onToggleHabit(idx);
-                    }
-                  }}
                 >
                   <span className="lcd-row-arrow">{isCursor ? '▸' : ' '}</span>
                   <span className="lcd-row-code">{h.id}</span>
-
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      autoFocus
-                      className="lcd-inline-input lcd-inline-input--short"
-                      value={h.label}
-                      maxLength={4}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) =>
-                        onUpdateHabitLabel(
-                          idx,
-                          e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 4)
-                        )
-                      }
-                      onBlur={() => setEditingHabitIdx(null)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === 'Escape') setEditingHabitIdx(null);
-                      }}
-                    />
-                  ) : (
-                    <span className="lcd-row-main">{h.label}</span>
-                  )}
-
+                  <span className="lcd-row-main">{h.label}</span>
                   <span className="lcd-row-meta">STK {h.streak}D</span>
-
-                  <div className="lcd-row-actions" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      className="lcd-act-btn"
-                      onClick={() => {
-                        soundEngine.playKeyPress(false);
-                        setEditingHabitIdx(isEditing ? null : idx);
-                      }}
-                    >
-                      {isEditing ? 'OK' : 'LBL'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`lcd-act-btn ${h.checked ? 'is-on' : ''}`}
-                      onClick={() => {
-                        soundEngine.playToggleSwitch(!h.checked);
-                        onToggleHabit(idx);
-                      }}
-                    >
-                      {h.checked ? 'ON' : 'OFF'}
-                    </button>
-                  </div>
+                  <span className="lcd-row-tag">{h.checked ? '[X]' : '[ ]'}</span>
                 </div>
               );
             })}
-            <div className="lcd-bios-foot-cmd">
-              <span>DAILY HABITS AUTO-RESET AT 00:00 LOCAL</span>
-              <span>START: TOGGLE</span>
+
+            <div
+              data-cursor-idx={habits.length}
+              className={`lcd-row lcd-row-cmd ${cursor === habits.length ? 'is-cursor' : ''}`}
+            >
+              <span className="lcd-row-arrow">{cursor === habits.length ? '▸' : ' '}</span>
+              <span className="lcd-row-code">LBL</span>
+              <span className="lcd-row-main">RENAME HABIT LABELS (H1–H4)</span>
+              <span className="lcd-row-tag">OK</span>
             </div>
           </div>
         )}
 
-        {tab === 'stats' && (
+        {tabIdx === 2 && (
           <div className="lcd-stats-view">
             <div className="lcd-stats-kpis">
               <div className="lcd-kpi">
@@ -335,7 +233,7 @@ export default function LcdLogMenu({
               </div>
             </div>
 
-            <div className="lcd-chart-box" aria-label="7-day retro pixel bar chart">
+            <div className="lcd-chart-box">
               <div className="lcd-chart-head">
                 <span>7-DAY FOCUS OUTPUT</span>
                 <span>PEAK {maxMinutes}M</span>
@@ -348,7 +246,6 @@ export default function LcdLogMenu({
                     <div
                       key={col.key}
                       className={`lcd-chart-col ${col.isToday ? 'is-today' : ''}`}
-                      title={`${col.key}: ${col.minutes}m (${col.blocks} blk)`}
                     >
                       <span className="lcd-chart-val">{col.minutes || ''}</span>
                       <div className="lcd-chart-stack">
@@ -364,6 +261,17 @@ export default function LcdLogMenu({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Passive Hardware Legend Bar */}
+      <div className="lcd-hw-legend" aria-hidden="true">
+        <span>WHEEL: MOVE</span>
+        <span>•</span>
+        <span>◀▶: TAB/VAL</span>
+        <span>•</span>
+        <span>OK: SELECT</span>
+        <span>•</span>
+        <span>BK: EXIT</span>
       </div>
     </div>
   );

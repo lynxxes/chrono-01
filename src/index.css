@@ -1,6 +1,6 @@
 /* ============================================================================
-   CHRONO-01 — HORIZONTAL MINIMALIST DOT-MATRIX LCD DESK CHRONOGRAPH
-   Dieter Rams / Braun Neo-Skeuomorphic Industrial Design System
+   CHRONO-01 — STRICT NON-TOUCH HARDWARE NAV & TRUE REFLECTIVE MONOCHROME LCD
+   Dieter Rams / Braun Industrial Field Instrument Design System
    ============================================================================ */
 
 *,
@@ -93,7 +93,6 @@ input {
       max(4px, env(safe-area-inset-bottom))
       max(8px, env(safe-area-inset-left));
   }
-
   .desk-chassis {
     width: 100%;
     height: 100%;
@@ -210,7 +209,7 @@ input {
 .hex-br { bottom: 10px; right: 10px; }
 
 /* ============================================================================
-   1. TOP SLIM HEADER BAR
+   1. TOP SLIM HEADER BAR: CHRONO-01 | LOG | SYS | BK | LED
    ============================================================================ */
 .slim-header-bar {
   position: relative;
@@ -237,12 +236,12 @@ input {
 .header-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pill-key {
   height: 26px;
-  padding: 0 13px;
+  padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(0, 0, 0, 0.36);
   background: linear-gradient(180deg, var(--key-top) 0%, var(--key-base) 65%, var(--key-bottom) 100%);
@@ -252,7 +251,7 @@ input {
   letter-spacing: 0.16em;
   cursor: pointer;
   box-shadow:
-    0 2.5px 0 rgba(0, 0, 0, 0.32),
+    0 2.5px 0 rgba(0, 0, 0, 0.34),
     0 4px 6px rgba(0, 0, 0, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
   transition: transform 55ms ease, box-shadow 55ms ease;
@@ -303,7 +302,7 @@ input {
 }
 
 /* ============================================================================
-   MAIN TWO-ZONE SPLIT: LEFT ~70% GIANT LCD / RIGHT ~30% CONTROL COLUMN
+   MAIN TWO-ZONE SPLIT: LEFT ~70% PASSIVE LCD / RIGHT ~30% CONTROL COLUMN
    ============================================================================ */
 .chassis-body-split {
   position: relative;
@@ -322,7 +321,7 @@ input {
 }
 
 /* ============================================================================
-   2. LEFT MAIN STAGE — TRUE PHYSICAL DOT-MATRIX REFLECTIVE LCD
+   2. LEFT MAIN STAGE — 100% NON-TOUCH PASSIVE REFLECTIVE MONOCHROME LCD
    ============================================================================ */
 .lcd-stage-column {
   padding: clamp(14px, 2.6vw, 24px);
@@ -335,14 +334,14 @@ input {
 
 @media (max-aspect-ratio: 1 / 1) {
   .lcd-stage-column {
-    padding: 16px 16px 14px;
+    padding: 14px 14px 12px;
     border-right: none;
     border-bottom: 1.5px solid var(--seam-line);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14);
   }
 }
 
-/* Deeply Recessed Polarizer Housing (sits visibly below molded faceplate) */
+/* Deeply Recessed Polarizer Housing */
 .giant-lcd-bezel {
   flex: 1;
   min-width: 0;
@@ -359,7 +358,7 @@ input {
     0 2px 0 var(--specular);
 }
 
-/* Strict Bitmap / Dot-Matrix LCD Surface + Reflective Backing Shadow */
+/* ENFORCED 100% NON-TOUCHSCREEN PASSIVE REFLECTIVE LCD */
 .giant-lcd-screen {
   position: relative;
   flex: 1;
@@ -368,9 +367,12 @@ input {
   display: flex;
   border-radius: 8px;
   overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Soft metallic transflective reflector gradient (brighter center, recessed edges) */
   background:
-    radial-gradient(ellipse at 32% 24%, rgba(255, 255, 255, 0.08), transparent 55%),
-    linear-gradient(165deg, var(--scr-bg) 0%, var(--scr-bg-deep) 100%);
+    radial-gradient(ellipse at 50% 44%, var(--scr-bg-center) 0%, var(--scr-bg) 56%, var(--scr-bg-deep) 100%);
   color: var(--scr-fg);
   font-family: 'Courier New', ui-monospace, 'SFMono-Regular', 'Menlo', monospace;
   font-variant-numeric: tabular-nums;
@@ -378,12 +380,11 @@ input {
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: grayscale;
   image-rendering: pixelated;
-  text-shadow: 2px 2px 0px var(--scr-shadow);
   box-shadow:
-    inset 0 8px 18px rgba(0, 0, 0, 0.44),
-    inset 6px 0 14px rgba(0, 0, 0, 0.28),
-    inset -3px -3px 10px rgba(0, 0, 0, 0.18),
-    inset 0 0 0 1.5px rgba(0, 0, 0, 0.36);
+    inset 0 9px 18px rgba(0, 0, 0, 0.38),
+    inset 6px 0 14px rgba(0, 0, 0, 0.24),
+    inset -3px -3px 10px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1.5px rgba(0, 0, 0, 0.34);
 }
 
 .lcd-viewport-inner {
@@ -394,18 +395,20 @@ input {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* True liquid-crystal ink cast shadow floating ~1mm above the reflective backing */
+  filter: drop-shadow(2px 2px 0px var(--scr-shadow));
 }
 
 .lcd-refresh-blink {
-  animation: lcdBlink 140ms steps(2, end);
+  animation: lcdBlink 130ms steps(2, end);
 }
 
 @keyframes lcdBlink {
-  0% { opacity: 0.28; filter: contrast(1.45); }
-  100% { opacity: 1; filter: contrast(1); }
+  0% { opacity: 0.32; }
+  100% { opacity: 1; }
 }
 
-/* Physical Pixel Matrix & Polarizer Glass Overlays (non-interactive) */
+/* Passive Polarizer Glass & Ultra-Subtle High-Frequency Pixel Weave (max 5-6% opacity) */
 .screen-overlay-scanlines,
 .screen-overlay-grid,
 .screen-overlay-grain,
@@ -417,22 +420,21 @@ input {
   z-index: 6;
 }
 
-/* Crisp Retina-clean 3px pitch dot-matrix pixel grid with 1px sub-grid gaps */
 .screen-overlay-grid { display: none; }
 .has-pixel-grid .screen-overlay-grid {
   display: block;
   background-image:
     linear-gradient(to right, var(--scr-grid-gap) 1px, transparent 1px),
     linear-gradient(to bottom, var(--scr-grid-gap) 1px, transparent 1px);
-  background-size: 3px 3px;
+  background-size: 2px 2px;
 }
 
 .scanlines-off .screen-overlay-scanlines { display: none; }
 .scanlines-subtle .screen-overlay-scanlines {
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 0, 0, 0.12) 0px,
-    rgba(0, 0, 0, 0.12) 1px,
+    rgba(0, 0, 0, 0.08) 0px,
+    rgba(0, 0, 0, 0.08) 1px,
     transparent 1px,
     transparent 3px
   );
@@ -440,8 +442,8 @@ input {
 .scanlines-heavy .screen-overlay-scanlines {
   background: repeating-linear-gradient(
     0deg,
-    rgba(0, 0, 0, 0.32) 0px,
-    rgba(0, 0, 0, 0.32) 1px,
+    rgba(0, 0, 0, 0.24) 0px,
+    rgba(0, 0, 0, 0.24) 1px,
     transparent 1px,
     transparent 3px
   );
@@ -450,33 +452,48 @@ input {
 .screen-overlay-grain { display: none; }
 .has-paper-grain .screen-overlay-grain {
   display: block;
-  opacity: 0.16;
-  background-image: radial-gradient(rgba(0, 0, 0, 0.32) 0.5px, transparent 0.5px);
+  opacity: 0.09;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.38) 0.5px, transparent 0.5px);
   background-size: 3px 3px;
 }
 
-/* Matte Polarizer Diagonal Glass Sheen */
 .screen-overlay-glare { display: none; }
 .has-glass-glare .screen-overlay-glare {
   display: block;
   background: linear-gradient(
     136deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.05) 22%,
-    transparent 44%,
-    transparent 76%,
-    rgba(255, 255, 255, 0.04) 100%
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 24%,
+    transparent 45%,
+    transparent 78%,
+    rgba(255, 255, 255, 0.03) 100%
   );
 }
 
 .screen-overlay-vignette {
-  box-shadow:
-    inset 0 6px 14px rgba(0, 0, 0, 0.22),
-    inset 0 0 28px rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.22);
+}
+
+/* Monochrome Inverted Solid-Ink Pills & Tags (NO colored text) */
+.lcd-inv-pill,
+.lcd-inv-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  background: var(--scr-fg);
+  color: var(--scr-bg);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+}
+
+.lcd-inv-tag {
+  padding: 1px 5px;
+  font-size: 8.5px;
 }
 
 /* ============================================================================
-   CLOCK MODE CHROME INSIDE GIANT DOT-MATRIX LCD
+   CLOCK MODE CHROME INSIDE PASSIVE MONOCHROME LCD
    ============================================================================ */
 .lcd-clock-stage {
   flex: 1;
@@ -484,7 +501,7 @@ input {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(10px, 2vw, 16px) clamp(14px, 2.4vw, 22px) clamp(10px, 1.8vw, 14px);
+  padding: clamp(10px, 1.8vw, 15px) clamp(14px, 2.4vw, 22px) clamp(8px, 1.5vw, 12px);
 }
 
 .lcd-clock-topline {
@@ -493,33 +510,13 @@ input {
   justify-content: space-between;
   gap: 10px;
   font-size: clamp(9.5px, 1.3vw, 11px);
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.12em;
-  color: var(--scr-fg-dim);
+  color: var(--scr-fg);
   flex-shrink: 0;
 }
 
 .lcd-dot { margin: 0 4px; opacity: 0.55; }
-.lcd-topline-actions { display: flex; gap: 6px; }
-
-.lcd-inline-cmd {
-  padding: 2px 7px;
-  border-radius: 1px;
-  border: 1.5px solid var(--scr-fg-dim);
-  background: transparent;
-  color: var(--scr-fg-dim);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  cursor: pointer;
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
-
-.lcd-inline-cmd:hover,
-.lcd-inline-cmd:active {
-  color: var(--scr-fg);
-  border-color: var(--scr-fg);
-}
 
 .lcd-clock-center {
   flex: 1;
@@ -530,19 +527,24 @@ input {
   padding: 6px 0;
 }
 
-/* Quiet Bottom Status Strip inside the LCD */
+.lcd-clock-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
 .lcd-bottom-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 8px;
-  border-top: 1.5px dashed var(--scr-ghost);
-  font-size: clamp(9.5px, 1.35vw, 11px);
+  padding-top: 7px;
+  border-top: 1.5px solid var(--scr-fg-dim);
+  font-size: clamp(9.5px, 1.3vw, 11px);
   font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--scr-fg-dim);
-  flex-shrink: 0;
+  letter-spacing: 0.06em;
+  color: var(--scr-fg);
   min-width: 0;
 }
 
@@ -552,10 +554,8 @@ input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--scr-fg);
 }
 
-.lcd-strip-code { color: var(--scr-accent); font-weight: 900; }
 .lcd-strip-mission .is-stamped { text-decoration: line-through; opacity: 0.55; }
 .lcd-strip-bullet { opacity: 0.45; flex-shrink: 0; }
 
@@ -563,31 +563,20 @@ input {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 4px;
-  border: none;
-  background: transparent;
-  color: var(--scr-fg-dim);
-  font-size: inherit;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  cursor: pointer;
   flex-shrink: 0;
   max-width: 48%;
+  color: var(--scr-fg);
 }
 
-.lcd-strip-radio:hover { color: var(--scr-fg); }
-
 .lcd-strip-dot {
-  width: 6px;
-  height: 6px;
-  border: 1.5px solid var(--scr-fg-dim);
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--scr-fg);
   flex-shrink: 0;
 }
 
 .lcd-strip-dot.is-on {
-  background: var(--scr-accent);
-  border-color: var(--scr-accent);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
+  background: var(--scr-fg);
 }
 
 .lcd-strip-stn {
@@ -600,14 +589,30 @@ input {
   display: block;
   flex-shrink: 0;
   image-rendering: pixelated;
-  filter: drop-shadow(1px 1px 0 var(--scr-shadow));
+}
+
+/* Bottom Non-Interactive Hardware Legend Bar */
+.lcd-hw-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-top: 1px dashed var(--scr-fg-dim);
+  font-size: clamp(7.5px, 1.05vw, 9px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--scr-fg-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 /* ============================================================================
-   ALL 15 DOT-MATRIX CLOCK RENDERERS
+   ALL 15 HEROIC MONOCHROME CLOCK STYLES (~65% LCD HEIGHT)
    ============================================================================ */
 
-/* --- 01. DIGITAL SPLIT-FLAP (PIXEL-RENDERED FLIP CARDS) --- */
+/* --- 01. DIGITAL SPLIT-FLAP (BOLD SOLID-INK FLIP TILES + NEGATIVE NUMERALS) --- */
 .clock-splitflap {
   display: flex;
   align-items: center;
@@ -617,18 +622,16 @@ input {
 
 .sf-pair {
   display: flex;
-  gap: clamp(5px, 1vw, 9px);
+  gap: clamp(6px, 1.1vw, 10px);
 }
 
 .sf-card {
   position: relative;
-  width: clamp(58px, 9.8vw, 96px);
-  height: clamp(86px, 14.5vw, 142px);
-  border-radius: 3px;
-  background: var(--scr-bg-deep);
-  border: 2px solid var(--scr-fg);
-  box-shadow: 3px 3px 0 var(--scr-shadow);
-  perspective: 420px;
+  width: clamp(64px, 11.2vw, 114px);
+  height: clamp(98px, 17vw, 174px);
+  border-radius: 8px;
+  background: var(--scr-fg);
+  perspective: 460px;
   overflow: hidden;
 }
 
@@ -642,6 +645,7 @@ input {
   display: flex;
   justify-content: center;
   backface-visibility: hidden;
+  background: var(--scr-fg);
 }
 
 .sf-glyph-wrap {
@@ -655,29 +659,26 @@ input {
 }
 
 .sf-top,
-.sf-leaf-top {
-  top: 0;
-  background: var(--scr-bg);
-  border-bottom: 1px solid var(--scr-fg-dim);
-}
-
+.sf-leaf-top { top: 0; }
 .sf-top .sf-glyph-wrap,
 .sf-leaf-top .sf-glyph-wrap { top: 0; }
 
 .sf-bottom,
-.sf-leaf-bottom {
-  bottom: 0;
-  background: var(--scr-bg-deep);
-}
-
+.sf-leaf-bottom { bottom: 0; }
 .sf-bottom .sf-glyph-wrap,
 .sf-leaf-bottom .sf-glyph-wrap { bottom: 0; }
 
-.sf-pixel-glyph {
-  display: grid;
-  grid-template-columns: repeat(5, clamp(7px, 1.3vw, 12px));
-  grid-template-rows: repeat(7, clamp(7px, 1.3vw, 12px));
-  gap: 2px;
+.sf-num-svg {
+  width: 74%;
+  height: 82%;
+}
+
+.sf-num-stroke {
+  fill: none;
+  stroke: var(--scr-bg);
+  stroke-width: 11;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
 }
 
 .sf-leaf-top {
@@ -694,51 +695,50 @@ input {
 }
 
 @keyframes sfFoldTop {
-  0% { transform: rotateX(0deg); filter: brightness(1); }
-  100% { transform: rotateX(-90deg); filter: brightness(0.55); }
+  0% { transform: rotateX(0deg); opacity: 1; }
+  100% { transform: rotateX(-90deg); opacity: 0.65; }
 }
 
 @keyframes sfUnfoldBottom {
-  0% { transform: rotateX(90deg); filter: brightness(0.6); }
-  100% { transform: rotateX(0deg); filter: brightness(1); }
+  0% { transform: rotateX(90deg); opacity: 0.65; }
+  100% { transform: rotateX(0deg); opacity: 1; }
 }
 
-.sf-hinge {
+.sf-hinge-gap {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(50% - 1px);
-  height: 2px;
-  background: var(--scr-fg);
+  top: calc(50% - 1.5px);
+  height: 3px;
+  background: var(--scr-bg);
   z-index: 6;
 }
 
-.sf-pin {
+.sf-notch {
   position: absolute;
-  top: calc(50% - 4px);
+  top: calc(50% - 6px);
   width: 4px;
-  height: 8px;
-  background: var(--scr-fg);
+  height: 12px;
+  background: var(--scr-bg);
   z-index: 7;
 }
-
-.sf-pin-l { left: 0; }
-.sf-pin-r { right: 0; }
+.sf-notch-l { left: 0; }
+.sf-notch-r { right: 0; }
 
 .sf-colon {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
 
 .sf-colon span {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
   background: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
 
-.sf-colon.is-dim span { background: var(--scr-ghost); box-shadow: none; }
+.sf-colon.is-dim span { background: var(--scr-ghost); }
 
 /* --- 02. 7-SEGMENT CLASSIC LCD & 03. 14-SEGMENT STARBURST --- */
 .clock-sevenseg,
@@ -746,82 +746,64 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 1.8vw, 16px);
+  gap: clamp(8px, 1.8vw, 18px);
 }
 
 .seg-digit {
-  width: clamp(50px, 8.8vw, 88px);
-  height: clamp(84px, 14.8vw, 148px);
+  width: clamp(58px, 10.2vw, 104px);
+  height: clamp(96px, 17vw, 174px);
 }
 
 .seg-digit .seg-off { fill: var(--scr-ghost); }
-.seg-digit .seg-on {
-  fill: var(--scr-fg);
-  filter: drop-shadow(2px 2px 0px var(--scr-shadow));
-}
+.seg-digit .seg-on { fill: var(--scr-fg); }
 
 .seg-colon {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 0 3px;
+  gap: 26px;
+  padding: 0 4px;
 }
 
 .seg-colon span {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   background: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
 
-.seg-colon.is-dim span {
-  background: var(--scr-ghost);
-  box-shadow: none;
-}
+.seg-colon.is-dim span { background: var(--scr-ghost); }
 
 /* --- 04. 5X7 DOT-MATRIX --- */
 .clock-dotmatrix {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 2vw, 20px);
+  gap: clamp(12px, 2.2vw, 22px);
 }
 
 .dm-digit {
   display: grid;
-  grid-template-columns: repeat(5, clamp(8px, 1.55vw, 15px));
-  grid-template-rows: repeat(7, clamp(8px, 1.55vw, 15px));
-  gap: clamp(2.5px, 0.45vw, 4px);
+  grid-template-columns: repeat(5, clamp(10px, 1.85vw, 19px));
+  grid-template-rows: repeat(7, clamp(10px, 1.85vw, 19px));
+  gap: clamp(3px, 0.5vw, 4.5px);
 }
 
 .dm-cell.is-off { background: var(--scr-ghost); }
-.dm-cell.is-on {
-  background: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
+.dm-cell.is-on { background: var(--scr-fg); }
 
-.dm-colon {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
+.dm-colon { display: flex; flex-direction: column; gap: 24px; }
 .dm-colon span {
-  width: clamp(8px, 1.55vw, 15px);
-  height: clamp(8px, 1.55vw, 15px);
+  width: clamp(10px, 1.85vw, 19px);
+  height: clamp(10px, 1.85vw, 19px);
   background: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
-
-.dm-colon.is-dim span { background: var(--scr-ghost); box-shadow: none; }
+.dm-colon.is-dim span { background: var(--scr-ghost); }
 
 /* --- 05. CASIO FIELD LCD --- */
 .clock-casio {
   width: 100%;
-  max-width: 470px;
+  max-width: 510px;
   padding: 12px 16px;
-  border: 2px solid var(--scr-fg);
-  box-shadow: 3px 3px 0 var(--scr-shadow);
+  border: 2.5px solid var(--scr-fg);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -832,24 +814,23 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1.5px solid var(--scr-fg-dim);
+  padding-bottom: 7px;
+  border-bottom: 1.5px solid var(--scr-fg);
   font-size: 9.5px;
   font-weight: 900;
   letter-spacing: 0.12em;
 }
 
 .casio-ind {
-  padding: 1px 4px;
+  padding: 2px 5px;
   color: var(--scr-ghost);
   border: 1px solid var(--scr-ghost);
-  text-shadow: none;
 }
 
 .casio-ind.is-lit {
-  color: var(--scr-fg);
+  background: var(--scr-fg);
+  color: var(--scr-bg);
   border-color: var(--scr-fg);
-  text-shadow: 1.5px 1.5px 0 var(--scr-shadow);
 }
 
 .casio-body {
@@ -859,31 +840,12 @@ input {
   gap: clamp(8px, 1.8vw, 16px);
 }
 
-.casio-mins {
-  display: flex;
-  gap: 8px;
-}
+.casio-mins { display: flex; gap: 8px; }
+.casio-seg-tall { width: clamp(54px, 9.4vw, 90px); height: clamp(92px, 16vw, 156px); }
 
-.casio-seg-tall {
-  width: clamp(46px, 8vw, 76px);
-  height: clamp(84px, 14.4vw, 138px);
-}
-
-.casio-colon {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin-bottom: 34px;
-}
-
-.casio-colon span {
-  width: 9px;
-  height: 9px;
-  background: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
-
-.casio-colon.is-dim span { background: var(--scr-ghost); box-shadow: none; }
+.casio-colon { display: flex; flex-direction: column; gap: 22px; margin-bottom: 38px; }
+.casio-colon span { width: 10px; height: 10px; background: var(--scr-fg); }
+.casio-colon.is-dim span { background: var(--scr-ghost); }
 
 .casio-secs-box {
   display: flex;
@@ -891,85 +853,64 @@ input {
   align-items: flex-end;
   gap: 4px;
   padding: 6px 8px;
-  border: 1.5px solid var(--scr-fg-dim);
+  border: 1.5px solid var(--scr-fg);
 }
 
-.casio-secs-tag {
-  font-size: 8.5px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  color: var(--scr-fg-dim);
-}
+.casio-secs-tag { font-size: 8.5px; font-weight: 900; letter-spacing: 0.16em; }
+.casio-secs { display: flex; gap: 5px; }
+.casio-seg-small { width: clamp(36px, 5.8vw, 56px); height: clamp(62px, 10vw, 96px); }
 
-.casio-secs {
-  display: flex;
-  gap: 5px;
-}
-
-.casio-seg-small {
-  width: clamp(32px, 5.2vw, 48px);
-  height: clamp(56px, 9.2vw, 84px);
-}
-
-/* --- 06. BRAUN ANALOG SWEEP (1-BIT PIXELATED) --- */
+/* --- 06. BRAUN ANALOG SWEEP --- */
 .clock-braun {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 3.6vw, 38px);
+  gap: clamp(20px, 3.8vw, 40px);
   width: 100%;
   height: 100%;
 }
 
 .braun-dial {
   height: 100%;
-  max-height: clamp(150px, 24vw, 232px);
+  max-height: clamp(164px, 26vw, 250px);
   width: auto;
   aspect-ratio: 1;
-  filter: drop-shadow(2px 2px 0px var(--scr-shadow));
 }
 
-.braun-face { fill: transparent; }
-.braun-rim { fill: none; stroke: var(--scr-fg); stroke-width: 2; }
-.braun-arc-track { fill: none; stroke: var(--scr-ghost); stroke-width: 5; }
-.braun-arc-fill {
-  fill: none;
-  stroke: var(--scr-accent);
-  stroke-width: 5;
-  transition: stroke-dashoffset 150ms linear;
-}
-.braun-tick-major { stroke: var(--scr-fg); stroke-width: 2.2; }
-.braun-tick-minor { stroke: var(--scr-fg-dim); stroke-width: 1; }
-.braun-hand-min { stroke: var(--scr-fg); stroke-width: 3.4; }
-.braun-hand-sec { stroke: var(--scr-accent); stroke-width: 2; }
+.braun-rim { fill: none; stroke: var(--scr-fg); stroke-width: 2.2; }
+.braun-arc-track { fill: none; stroke: var(--scr-ghost); stroke-width: 6; }
+.braun-arc-fill { fill: none; stroke: var(--scr-fg); stroke-width: 6; transition: stroke-dashoffset 150ms linear; }
+.braun-tick-major { stroke: var(--scr-fg); stroke-width: 2.4; }
+.braun-tick-minor { stroke: var(--scr-fg-dim); stroke-width: 1.1; }
+.braun-hand-min { stroke: var(--scr-fg); stroke-width: 4; }
+.braun-hand-sec { stroke: var(--scr-fg); stroke-width: 2; }
 .braun-cap { fill: var(--scr-fg); }
-.braun-subwin { fill: var(--scr-bg-deep); stroke: var(--scr-fg); stroke-width: 1.2; }
-.braun-subtext { fill: var(--scr-fg); font-size: 9px; font-weight: 900; letter-spacing: 0.08em; }
+.braun-subwin { fill: var(--scr-fg); }
+.braun-subtext { fill: var(--scr-bg); font-size: 9.5px; font-weight: 900; letter-spacing: 0.08em; }
 
-.braun-meta { display: flex; flex-direction: column; gap: 6px; }
-.braun-meta-tag { font-size: 9.5px; font-weight: 800; letter-spacing: 0.16em; color: var(--scr-fg-dim); }
-.braun-meta-val { font-size: clamp(28px, 4.4vw, 44px); font-weight: 900; letter-spacing: 0.08em; color: var(--scr-fg); line-height: 1; }
-.braun-meta-sub { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: var(--scr-accent); }
+.braun-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.braun-meta-val { font-size: clamp(34px, 5.2vw, 52px); font-weight: 900; letter-spacing: 0.06em; line-height: 1; }
+.braun-meta-sub { font-size: 10px; font-weight: 900; letter-spacing: 0.14em; color: var(--scr-fg-dim); }
 
 /* --- 07. FLIP-DOT MATRIX --- */
 .clock-flipdot {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 2vw, 20px);
+  gap: clamp(12px, 2.2vw, 22px);
 }
 
 .fd-digit {
   display: grid;
-  grid-template-columns: repeat(5, clamp(9px, 1.6vw, 15px));
-  grid-template-rows: repeat(7, clamp(9px, 1.6vw, 15px));
-  gap: clamp(2.5px, 0.45vw, 4px);
+  grid-template-columns: repeat(5, clamp(10px, 1.85vw, 19px));
+  grid-template-rows: repeat(7, clamp(10px, 1.85vw, 19px));
+  gap: clamp(3px, 0.5vw, 4.5px);
 }
 
 .fd-disc {
   border-radius: 50%;
   background: var(--scr-ghost);
-  border: 1px solid var(--scr-ghost);
+  border: 1.5px solid var(--scr-ghost);
   transform: rotateY(0deg);
   transition: transform 200ms cubic-bezier(0.3, 1.3, 0.5, 1), background-color 120ms ease;
 }
@@ -978,18 +919,16 @@ input {
   transform: rotateY(180deg);
   background: var(--scr-fg);
   border-color: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
 
-.fd-colon { display: flex; flex-direction: column; gap: 20px; }
+.fd-colon { display: flex; flex-direction: column; gap: 24px; }
 .fd-colon span {
-  width: clamp(9px, 1.6vw, 15px);
-  height: clamp(9px, 1.6vw, 15px);
+  width: clamp(10px, 1.85vw, 19px);
+  height: clamp(10px, 1.85vw, 19px);
   border-radius: 50%;
   background: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
-.fd-colon.is-dim span { background: var(--scr-ghost); box-shadow: none; }
+.fd-colon.is-dim span { background: var(--scr-ghost); }
 
 /* --- 08. VFD FLUORESCENT BAR --- */
 .clock-vfd {
@@ -1013,44 +952,34 @@ input {
   z-index: 3;
 }
 
-.vfd-filaments span { height: 1px; background: var(--scr-fg-dim); opacity: 0.28; }
-.vfd-row { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.8vw, 16px); }
-
-.seg-digit--vfd .seg-on {
-  fill: var(--scr-fg);
-  filter: drop-shadow(0 0 6px var(--scr-glow)) drop-shadow(2px 2px 0 var(--scr-shadow));
-}
-
-.seg-digit--vfd .seg-off { fill: var(--scr-ghost); }
-.vfd-colon span { background: var(--scr-fg); box-shadow: 0 0 6px var(--scr-glow), 2px 2px 0 var(--scr-shadow); }
+.vfd-filaments span { height: 1px; background: var(--scr-fg); opacity: 0.16; }
+.vfd-row { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.8vw, 18px); }
 
 .vfd-footer {
   width: 100%;
-  max-width: 390px;
+  max-width: 440px;
   display: flex;
+  align-items: center;
   justify-content: space-between;
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.16em;
-  color: var(--scr-fg-dim);
 }
 
-/* --- 09. NIXIE WIREFRAME (PIXEL WIRE-MESH TUBES) --- */
+/* --- 09. NIXIE WIREFRAME --- */
 .clock-nixie {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 1.6vw, 16px);
+  gap: clamp(8px, 1.8vw, 16px);
 }
 
 .nixie-tube {
   position: relative;
-  width: clamp(56px, 9.6vw, 94px);
-  height: clamp(92px, 15.8vw, 152px);
-  border-radius: 34px 34px 6px 6px;
-  border: 2px solid var(--scr-fg-dim);
-  background: var(--scr-bg-deep);
-  box-shadow: inset 0 0 14px var(--scr-glow), 2px 2px 0 var(--scr-shadow);
+  width: clamp(62px, 10.6vw, 108px);
+  height: clamp(102px, 17.5vw, 178px);
+  border-radius: 44px 44px 6px 6px;
+  border: 2.5px solid var(--scr-fg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1059,193 +988,123 @@ input {
 
 .nixie-mesh {
   position: absolute;
-  inset: 8px 6px 16px;
-  background-image: radial-gradient(var(--scr-ghost) 1px, transparent 1px);
-  background-size: 4px 4px;
-  z-index: 3;
-}
-
-.nixie-ghost-stack {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 10px;
-  opacity: 0.25;
+  inset: 10px 7px 18px;
+  background-image: radial-gradient(var(--scr-ghost) 1.2px, transparent 1.2px);
+  background-size: 5px 5px;
   z-index: 1;
 }
 
-.nixie-pixel-active {
+.nixie-wire-svg {
   position: relative;
   z-index: 2;
-  padding-bottom: 10px;
+  width: 72%;
+  height: 74%;
+  margin-bottom: 12px;
 }
 
-.nixie-pixel-glyph,
-.nixie-pixel-ghost {
-  display: grid;
-  grid-template-columns: repeat(5, clamp(6.5px, 1.2vw, 11.5px));
-  grid-template-rows: repeat(7, clamp(6.5px, 1.2vw, 11.5px));
-  gap: 2px;
+.nixie-wire-ghost {
+  fill: none;
+  stroke: var(--scr-ghost);
+  stroke-width: 5.5;
+  stroke-linecap: square;
 }
 
-.nixie-pixel-glyph .dm-cell.is-on {
-  background: var(--scr-fg);
-  box-shadow: 0 0 6px var(--scr-glow), 2px 2px 0 var(--scr-shadow);
+.nixie-wire-active {
+  fill: none;
+  stroke: var(--scr-fg);
+  stroke-width: 7.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
 }
-
-.nixie-pixel-glyph .dm-cell.is-off { background: transparent; }
 
 .nixie-base {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 12px;
-  border-top: 2px solid var(--scr-fg-dim);
-  background: repeating-linear-gradient(90deg, var(--scr-ghost) 0 4px, transparent 4px 8px);
-  z-index: 4;
+  height: 15px;
+  border-top: 2px solid var(--scr-fg);
+  background: repeating-linear-gradient(90deg, var(--scr-fg) 0 4px, transparent 4px 8px);
+  z-index: 3;
 }
 
-.nixie-sep { display: flex; flex-direction: column; gap: 18px; }
-.nixie-sep span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--scr-accent);
-  box-shadow: 0 0 8px var(--scr-glow), 2px 2px 0 var(--scr-shadow);
-}
-.nixie-sep.is-dim span { background: var(--scr-ghost); box-shadow: none; }
+.nixie-sep { display: flex; flex-direction: column; gap: 22px; }
+.nixie-sep span { width: 10px; height: 10px; border-radius: 50%; background: var(--scr-fg); }
+.nixie-sep.is-dim span { background: var(--scr-ghost); }
 
 /* --- 10. TWIN-DIAL CHRONOGRAPH --- */
 .clock-twindial {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(16px, 3.8vw, 44px);
+  gap: clamp(20px, 4vw, 48px);
   width: 100%;
   height: 100%;
 }
 
-.twin-dial-unit {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.twin-dial-svg {
-  width: clamp(114px, 18vw, 186px);
-  height: clamp(114px, 18vw, 186px);
-  filter: drop-shadow(2px 2px 0 var(--scr-shadow));
-}
-
-.twin-dial-num {
-  fill: var(--scr-fg);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-}
-
-.twin-dial-lbl {
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-  color: var(--scr-fg-dim);
-}
+.twin-dial-unit { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.twin-dial-svg { width: clamp(128px, 20vw, 206px); height: clamp(128px, 20vw, 206px); }
+.twin-dial-num { fill: var(--scr-bg); font-size: 13px; font-weight: 900; letter-spacing: 0.1em; }
 
 /* --- 11. SONAR / RADAR SWEEP --- */
 .clock-sonar {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 3.6vw, 38px);
+  gap: clamp(20px, 3.8vw, 40px);
   width: 100%;
   height: 100%;
 }
 
-.sonar-svg {
-  height: 100%;
-  max-height: clamp(150px, 24vw, 232px);
-  width: auto;
-  aspect-ratio: 1;
-  filter: drop-shadow(2px 2px 0 var(--scr-shadow));
-}
-
-.sonar-ring-ghost { fill: none; stroke: var(--scr-ghost); stroke-width: 1.5; }
-.sonar-axis { stroke: var(--scr-ghost); stroke-width: 1; }
-.sonar-countdown-ring {
-  fill: none;
-  stroke: var(--scr-fg);
-  stroke-width: 5;
-  transition: stroke-dashoffset 150ms linear;
-}
+.sonar-svg { height: 100%; max-height: clamp(164px, 26vw, 250px); width: auto; aspect-ratio: 1; }
+.sonar-ring-ghost { fill: none; stroke: var(--scr-ghost); stroke-width: 1.6; }
+.sonar-axis { stroke: var(--scr-ghost); stroke-width: 1.2; }
+.sonar-countdown-ring { fill: none; stroke: var(--scr-fg); stroke-width: 6; transition: stroke-dashoffset 150ms linear; }
 .sonar-wedge { fill: var(--scr-fg); opacity: 0.16; }
-.sonar-needle { stroke: var(--scr-accent); stroke-width: 2; }
-.sonar-center-box { fill: var(--scr-bg); stroke: var(--scr-fg); stroke-width: 1.6; }
-.sonar-center-text { fill: var(--scr-fg); font-size: 13px; font-weight: 900; letter-spacing: 0.08em; }
+.sonar-needle { stroke: var(--scr-fg); stroke-width: 2.4; }
+.sonar-center-box { fill: var(--scr-fg); }
+.sonar-center-text { fill: var(--scr-bg); font-size: 14px; font-weight: 900; letter-spacing: 0.08em; }
 
-.sonar-meta { display: flex; flex-direction: column; gap: 6px; }
-.sonar-pct { font-size: clamp(22px, 3.2vw, 32px); font-weight: 900; letter-spacing: 0.08em; }
+.sonar-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sonar-pct { font-size: clamp(28px, 4vw, 42px); font-weight: 900; letter-spacing: 0.06em; line-height: 1; }
 
 /* --- 12. PIXEL HOURGLASS --- */
 .clock-hourglass {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 3.6vw, 36px);
+  gap: clamp(20px, 3.8vw, 38px);
   width: 100%;
 }
 
 .hg-grid {
   display: grid;
-  grid-template-columns: repeat(13, clamp(6px, 1vw, 9px));
-  grid-template-rows: repeat(19, clamp(6px, 1vw, 9px));
+  grid-template-columns: repeat(13, clamp(7px, 1.15vw, 10.5px));
+  grid-template-rows: repeat(19, clamp(7px, 1.15vw, 10.5px));
   gap: 2px;
   padding: 6px;
-  border: 1.5px solid var(--scr-fg-dim);
+  border: 2px solid var(--scr-fg);
 }
 
 .hg-px--empty { background: transparent; }
 .hg-px--ghost { background: var(--scr-ghost); }
-.hg-px--frame { background: var(--scr-fg); box-shadow: 1.5px 1.5px 0 var(--scr-shadow); }
-.hg-px--sand { background: var(--scr-accent); box-shadow: 1.5px 1.5px 0 var(--scr-shadow); }
+.hg-px--frame { background: var(--scr-fg); }
+.hg-px--sand { background: var(--scr-fg); }
 
-.hg-right {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.hg-digits-row {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 1.2vw, 11px);
-}
-
-.hg-glyph {
-  display: grid;
-  grid-template-columns: repeat(5, clamp(5.5px, 1vw, 9.5px));
-  grid-template-rows: repeat(7, clamp(5.5px, 1vw, 9.5px));
-  gap: 2px;
-}
-
-.hg-colon {
-  font-size: clamp(24px, 4vw, 38px);
-  font-weight: 900;
-  line-height: 1;
-}
-
+.hg-right { display: flex; flex-direction: column; gap: 14px; }
+.hg-digits-row { display: flex; align-items: center; gap: 8px; }
+.hg-seg-digit { width: clamp(42px, 6.8vw, 66px); height: clamp(70px, 11.4vw, 112px); }
+.hg-colon-dots { display: flex; flex-direction: column; gap: 18px; padding: 0 2px; }
+.hg-colon-dots span { width: 8px; height: 8px; background: var(--scr-fg); }
 .hg-sub-bar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding-top: 6px;
-  border-top: 1.5px solid var(--scr-fg-dim);
+  padding-top: 7px;
+  border-top: 1.5px solid var(--scr-fg);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.14em;
-  color: var(--scr-fg-dim);
 }
 
 /* --- 13. BINARY BCD MATRIX --- */
@@ -1253,7 +1112,7 @@ input {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  gap: clamp(10px, 2.2vw, 22px);
+  gap: clamp(12px, 2.4vw, 24px);
 }
 
 .bcd-weights {
@@ -1261,251 +1120,109 @@ input {
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
-  gap: clamp(6px, 1.1vw, 10px);
+  gap: clamp(7px, 1.2vw, 12px);
   padding-right: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
-  color: var(--scr-fg-dim);
 }
 
-.bcd-weights span {
-  height: clamp(20px, 3.2vw, 32px);
+.bcd-weights > span:not(.lcd-inv-pill) {
+  height: clamp(24px, 3.8vw, 38px);
   display: flex;
   align-items: center;
 }
 
-.bcd-weight-spacer {
-  height: 22px !important;
-  color: var(--scr-accent);
-}
-
-.bcd-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(6px, 1.1vw, 10px);
-}
+.bcd-col { display: flex; flex-direction: column; align-items: center; gap: clamp(7px, 1.2vw, 12px); }
 
 .bcd-bit {
-  width: clamp(22px, 3.6vw, 36px);
-  height: clamp(20px, 3.2vw, 32px);
-  border: 1.5px solid var(--scr-fg-dim);
+  width: clamp(28px, 4.4vw, 44px);
+  height: clamp(24px, 3.8vw, 38px);
+  border: 2px solid var(--scr-ghost);
 }
-
-.bcd-bit.is-off {
-  background: var(--scr-ghost);
-  border-color: var(--scr-ghost);
-}
-
-.bcd-bit.is-on {
-  background: var(--scr-fg);
-  border-color: var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
+.bcd-bit.is-off { background: var(--scr-ghost); }
+.bcd-bit.is-on { background: var(--scr-fg); border-color: var(--scr-fg); }
 
 .bcd-dec-digit {
-  height: 22px;
+  height: 24px;
   display: flex;
   align-items: center;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 900;
-  letter-spacing: 0.08em;
 }
 
-.bcd-sep {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 20px;
-  padding-bottom: 24px;
-}
-
-.bcd-sep span {
-  width: 8px;
-  height: 8px;
-  background: var(--scr-accent);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
-
-.bcd-sep.is-dim span { background: var(--scr-ghost); box-shadow: none; }
+.bcd-sep { display: flex; flex-direction: column; justify-content: center; gap: 22px; padding-bottom: 28px; }
+.bcd-sep span { width: 10px; height: 10px; background: var(--scr-fg); }
+.bcd-sep.is-dim span { background: var(--scr-ghost); }
 
 /* --- 14. VERNIER TUNER SCALE --- */
 .clock-vernier {
   width: 100%;
-  max-width: 500px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.vernier-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.vernier-readout {
-  font-size: clamp(40px, 6.8vw, 66px);
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  line-height: 1;
-}
-
-.vernier-tag {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--scr-accent);
-}
-
-.vernier-window {
-  position: relative;
-  width: 100%;
-  height: 62px;
-  border: 2px solid var(--scr-fg);
-  background: var(--scr-bg-deep);
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.22), 2px 2px 0 var(--scr-shadow);
-  overflow: hidden;
-}
-
-.vernier-track {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  transition: transform 140ms linear;
-}
-
-.vernier-tick {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transform: translateX(-50%);
-}
-
-.vernier-tick-mark {
-  width: 1.5px;
-  height: 16px;
-  background: var(--scr-fg-dim);
-}
-
-.vernier-tick.is-major .vernier-tick-mark {
-  width: 2px;
-  height: 28px;
-  background: var(--scr-fg);
-}
-
-.vernier-tick-num {
-  margin-top: 6px;
-  font-size: 10px;
-  font-weight: 900;
-  color: var(--scr-fg);
-}
-
-.vernier-needle {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  pointer-events: none;
-}
-
-.vernier-needle-head {
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 8px solid var(--scr-accent);
-}
-
-.vernier-needle-line {
-  flex: 1;
-  width: 2px;
-  background: var(--scr-accent);
-}
-
-/* --- 15. TACTICAL TELEMETRY --- */
-.clock-telemetry {
-  width: 100%;
-  max-width: 500px;
+  max-width: 520px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.tel-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
+.vernier-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vernier-readout { font-size: clamp(46px, 7.6vw, 76px); font-weight: 900; letter-spacing: 0.06em; line-height: 1; }
 
-.tel-time-stack {
+.vernier-window {
   position: relative;
-  font-size: clamp(46px, 8.2vw, 80px);
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
+  width: 100%;
+  height: 74px;
+  border: 2.5px solid var(--scr-fg);
+  overflow: hidden;
 }
 
-.tel-time-ghost {
-  position: absolute;
-  inset: 0;
-  color: var(--scr-ghost);
-  text-shadow: none;
-  pointer-events: none;
+.vernier-track { position: absolute; top: 0; bottom: 0; left: 50%; transition: transform 140ms linear; }
+.vernier-tick { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); }
+.vernier-tick-mark { width: 1.5px; height: 18px; background: var(--scr-fg-dim); }
+.vernier-tick.is-major .vernier-tick-mark { width: 2.5px; height: 34px; background: var(--scr-fg); }
+.vernier-tick-num { margin-top: 8px; font-size: 11px; font-weight: 900; }
+
+.vernier-needle { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.vernier-needle-head { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 10px solid var(--scr-fg); }
+.vernier-needle-line { flex: 1; width: 3px; background: var(--scr-fg); }
+
+/* --- 15. TACTICAL TELEMETRY --- */
+.clock-telemetry {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
+.tel-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tel-time-stack { position: relative; font-size: clamp(50px, 8.8vw, 88px); font-weight: 900; letter-spacing: 0.04em; line-height: 1; }
+.tel-time-ghost { position: absolute; inset: 0; color: var(--scr-ghost); }
 .tel-time { position: relative; }
-.tel-colon { color: var(--scr-accent); }
-.tel-tenths { font-size: 0.48em; opacity: 0.72; }
+.tel-tenths { font-size: 0.46em; opacity: 0.72; }
 
-.tel-readout-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.tel-badge {
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 7px;
-  border: 1.5px solid var(--scr-accent);
-  color: var(--scr-accent);
-}
-.tel-pct { font-size: 14px; font-weight: 900; letter-spacing: 0.1em; }
+.tel-readout-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.tel-pct { font-size: 16px; font-weight: 900; letter-spacing: 0.1em; }
 
 .tel-block-meter {
-  height: 30px;
-  padding: 4px;
-  border: 2px solid var(--scr-fg);
+  height: 36px;
+  padding: 5px;
+  border: 2.5px solid var(--scr-fg);
   display: grid;
   grid-template-columns: repeat(24, 1fr);
   gap: 3px;
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
 
-.tel-meter-cell {
-  background: var(--scr-ghost);
-}
-
-.tel-meter-cell.is-lit {
-  background: var(--scr-fg);
-  box-shadow: 1.5px 1.5px 0 var(--scr-shadow);
-}
+.tel-meter-cell { background: var(--scr-ghost); }
+.tel-meter-cell.is-lit { background: var(--scr-fg); }
 
 /* ============================================================================
-   DIEGETIC IN-LCD RETRO DOT-MATRIX BIOS MENUS (LOG & SYS)
+   PASSIVE MONOCHROME IN-LCD BIOS MENUS (LOG & SYS)
    ============================================================================ */
 .lcd-bios-menu {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 10px 14px;
+  padding: 10px 14px 8px;
   gap: 7px;
 }
 
@@ -1519,336 +1236,306 @@ input {
   flex-shrink: 0;
 }
 
-.lcd-bios-title {
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  color: var(--scr-accent);
-  white-space: nowrap;
-}
-
-.lcd-bios-tabs { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.lcd-bios-counter { font-size: 9.5px; font-weight: 900; letter-spacing: 0.1em; }
+.lcd-bios-tabs { display: flex; gap: 5px; }
 
 .lcd-bios-tab {
-  padding: 3px 7px;
-  border: 1.5px solid var(--scr-ghost);
-  background: transparent;
+  padding: 2px 7px;
+  border: 1.5px solid var(--scr-fg-dim);
   color: var(--scr-fg-dim);
   font-size: 9px;
   font-weight: 900;
-  letter-spacing: 0.08em;
-  cursor: pointer;
+  letter-spacing: 0.1em;
 }
 
 .lcd-bios-tab.is-active {
   background: var(--scr-fg);
   color: var(--scr-bg);
   border-color: var(--scr-fg);
-  text-shadow: none;
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
-
-.lcd-bios-exit {
-  padding: 3px 7px;
-  border: 1.5px solid var(--scr-fg);
-  background: transparent;
-  color: var(--scr-fg);
-  font-size: 9px;
-  font-weight: 900;
-  cursor: pointer;
-  box-shadow: 2px 2px 0 var(--scr-shadow);
-}
-
-/* Sub-tab strip inside SYS -> MIX & MATCH */
-.lcd-subtab-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.lcd-subtab-btn {
-  padding: 4px 4px;
-  border: 1.5px solid var(--scr-fg-dim);
-  background: transparent;
-  color: var(--scr-fg-dim);
-  font-size: 8.5px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.lcd-subtab-btn.is-active {
-  background: var(--scr-accent);
-  border-color: var(--scr-accent);
-  color: var(--scr-bg);
-  text-shadow: none;
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
 
 .lcd-bios-body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-  overscroll-behavior: contain;
+  overflow-y: hidden;
+  padding-right: 2px;
 }
-
-.lcd-bios-body::-webkit-scrollbar { width: 4px; }
-.lcd-bios-body::-webkit-scrollbar-thumb { background: var(--scr-fg-dim); }
 
 .lcd-bios-list { display: flex; flex-direction: column; gap: 3px; }
 
 .lcd-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
   padding: 6px 8px;
   border: 1px solid transparent;
-  background: transparent;
   color: var(--scr-fg);
   font-size: 11px;
-  font-weight: 800;
-  text-align: left;
-  cursor: pointer;
+  font-weight: 900;
 }
 
+/* Inverted Solid-Ink Cursor Highlight Bar */
 .lcd-row.is-cursor {
   background: var(--scr-fg);
   color: var(--scr-bg);
-  text-shadow: none;
-  box-shadow: 2px 2px 0 var(--scr-shadow);
 }
 
 .lcd-row.is-cursor .lcd-row-code,
-.lcd-row.is-cursor .lcd-row-meta { color: var(--scr-bg); opacity: 0.85; }
+.lcd-row.is-cursor .lcd-row-meta,
+.lcd-row.is-cursor .lcd-row-val { color: var(--scr-bg); opacity: 0.92; }
 
-.lcd-row.is-cursor .lcd-row-tag,
-.lcd-row.is-cursor .lcd-act-btn { border-color: var(--scr-bg); color: var(--scr-bg); }
+.lcd-row.is-cursor .lcd-row-tag { border-color: var(--scr-bg); color: var(--scr-bg); }
+.lcd-row.is-done .lcd-row-main { text-decoration: line-through; opacity: 0.6; }
 
-.lcd-row.is-selected:not(.is-cursor) { border-color: var(--scr-fg-dim); }
-.lcd-row.is-done .lcd-row-main { text-decoration: line-through; opacity: 0.65; }
-.lcd-row-arrow { width: 10px; flex-shrink: 0; font-weight: 900; }
-.lcd-row-code { min-width: 34px; font-size: 10px; font-weight: 900; color: var(--scr-accent); flex-shrink: 0; }
+.lcd-row-arrow { width: 10px; flex-shrink: 0; }
+.lcd-row-code { min-width: 28px; font-size: 10px; opacity: 0.72; flex-shrink: 0; }
+.lcd-row-label { width: 122px; flex-shrink: 0; font-size: 10px; letter-spacing: 0.06em; }
 .lcd-row-main { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lcd-row-meta { font-size: 9.5px; color: var(--scr-fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 36%; }
+.lcd-row-val { flex: 1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
+.lcd-row-meta { font-size: 9.5px; opacity: 0.72; flex-shrink: 0; }
 
 .lcd-row-tag {
   padding: 1px 5px;
-  border: 1.5px solid var(--scr-accent);
-  color: var(--scr-accent);
+  border: 1.5px solid var(--scr-fg);
   font-size: 8.5px;
   font-weight: 900;
   flex-shrink: 0;
 }
 
-.lcd-row-actions { display: flex; gap: 4px; flex-shrink: 0; }
-
-.lcd-act-btn {
-  padding: 2px 6px;
-  border: 1.5px solid var(--scr-fg-dim);
-  background: transparent;
-  color: var(--scr-fg);
-  font-size: 9px;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.lcd-act-btn.is-on { border-color: var(--scr-accent); color: var(--scr-accent); }
-
-.lcd-inline-input {
-  flex: 1;
-  min-width: 80px;
-  height: 22px;
-  padding: 0 6px;
-  border: 1.5px solid var(--scr-accent);
-  background: var(--scr-bg-deep);
-  color: var(--scr-fg);
-  font-size: 11px;
-  font-weight: 800;
-  outline: none;
-}
-
-.lcd-inline-input--short { max-width: 72px; text-align: center; letter-spacing: 0.14em; }
-
-.lcd-bios-foot-cmd {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1.5px dashed var(--scr-fg-dim);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 9px;
-  font-weight: 800;
-  color: var(--scr-fg-dim);
+.lcd-row-cmd {
+  margin-top: 3px;
+  border-top: 1px dashed var(--scr-fg-dim);
 }
 
 .lcd-bios-notice {
   margin-top: 6px;
-  padding: 6px;
-  border: 1.5px solid var(--scr-accent);
-  color: var(--scr-accent);
-  font-size: 10px;
+  padding: 5px;
+  background: var(--scr-fg);
+  color: var(--scr-bg);
+  font-size: 9.5px;
   font-weight: 900;
   text-align: center;
 }
 
-.lcd-vol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
-
-.lcd-vol-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  border: 1.5px dashed var(--scr-fg-dim);
-  font-size: 9.5px;
-  font-weight: 900;
-}
-
-.lcd-range { flex: 1; accent-color: var(--scr-accent); cursor: pointer; }
-
-.lcd-custom-row {
-  margin-top: 6px;
-  padding: 6px 8px;
-  border: 1.5px dashed var(--scr-fg-dim);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 9.5px;
-  font-weight: 900;
-}
-
-.lcd-stepper { display: flex; align-items: center; gap: 5px; }
-.lcd-stepper button {
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--scr-fg);
-  background: transparent;
-  color: var(--scr-fg);
-  font-weight: 900;
-  cursor: pointer;
-}
-
-/* Stats View inside LOG LCD */
+/* Monochrome Stats View inside LOG LCD */
 .lcd-stats-view { display: flex; flex-direction: column; gap: 10px; height: 100%; }
 .lcd-stats-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lcd-kpi {
   padding: 8px;
-  border: 1.5px solid var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
+  border: 2px solid var(--scr-fg);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
 }
-.lcd-kpi strong { font-size: 20px; font-weight: 900; color: var(--scr-fg); }
-.lcd-kpi span { font-size: 8.5px; font-weight: 800; letter-spacing: 0.12em; color: var(--scr-fg-dim); }
+.lcd-kpi strong { font-size: 22px; font-weight: 900; }
+.lcd-kpi span { font-size: 8.5px; font-weight: 900; letter-spacing: 0.12em; opacity: 0.72; }
 
 .lcd-chart-box {
   flex: 1;
   padding: 8px 10px;
-  border: 1.5px solid var(--scr-fg);
-  box-shadow: 2px 2px 0 var(--scr-shadow);
+  border: 2px solid var(--scr-fg);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
-.lcd-chart-head { display: flex; justify-content: space-between; font-size: 9px; font-weight: 900; color: var(--scr-fg-dim); }
+.lcd-chart-head { display: flex; justify-content: space-between; font-size: 9px; font-weight: 900; }
 .lcd-chart-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: flex-end; padding-top: 6px; }
 .lcd-chart-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.lcd-chart-val { height: 11px; font-size: 8.5px; font-weight: 900; color: var(--scr-accent); }
+.lcd-chart-val { height: 11px; font-size: 8.5px; font-weight: 900; }
 .lcd-chart-stack { width: 100%; display: flex; flex-direction: column; gap: 2px; }
-.lcd-brick { height: 7px; background: var(--scr-ghost); }
-.lcd-brick.is-lit { background: var(--scr-fg); box-shadow: 1.5px 1.5px 0 var(--scr-shadow); }
-.lcd-chart-col.is-today .lcd-brick.is-lit { background: var(--scr-accent); }
-.lcd-chart-day { font-size: 8.5px; font-weight: 900; color: var(--scr-fg-dim); }
-.lcd-chart-col.is-today .lcd-chart-day { color: var(--scr-fg); }
+.lcd-brick { height: 8px; background: var(--scr-ghost); }
+.lcd-brick.is-lit { background: var(--scr-fg); }
+.lcd-chart-day { font-size: 8.5px; font-weight: 900; opacity: 0.7; }
+.lcd-chart-col.is-today .lcd-chart-day { opacity: 1; padding: 0 3px; background: var(--scr-fg); color: var(--scr-bg); }
 
 /* ============================================================================
-   3. RIGHT CONTROL COLUMN (~30%): WHEEL + HERO BUTTON + SPEAKER PINHOLES
+   3. RIGHT CONTROL COLUMN (~30%): DIAMOND KNURLED ROLLER + ◀▶ + START/OK + SPEAKER
    ============================================================================ */
 .right-control-column {
-  padding: clamp(14px, 2.6vw, 24px) clamp(16px, 2.8vw, 26px);
+  padding: clamp(12px, 2.2vw, 20px) clamp(14px, 2.4vw, 24px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(12px, 2.2dvh, 22px);
+  gap: clamp(9px, 1.6dvh, 14px);
   min-width: 0;
   min-height: 0;
 }
 
 @media (max-aspect-ratio: 1 / 1) {
   .right-control-column {
-    flex-direction: row;
-    align-items: stretch;
-    padding: 16px;
-    gap: 14px;
+    display: grid;
+    grid-template-columns: 82px 1fr;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    padding: 14px;
+    gap: 10px 14px;
   }
 }
 
-.vwheel-module { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.vwheel-meta-top { width: 100%; max-width: 132px; display: flex; justify-content: space-between; font-size: 8.5px; font-weight: 800; letter-spacing: 0.14em; color: var(--ink-muted); }
-.vwheel-val-tag { color: var(--ink-primary); }
-.vwheel-frame { width: 100%; max-width: 132px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.vwheel-nudge { width: 48px; height: 16px; border: none; background: transparent; color: var(--ink-muted); font-size: 9px; cursor: pointer; line-height: 1; }
-.vwheel-nudge:hover, .vwheel-nudge:active { color: var(--ink-primary); }
+/* Realistic Recessed Cylindrical Diamond-Knurled Metallic Roller */
+.vwheel-module {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
 
-.vwheel-well {
+.vwheel-meta-top {
+  width: 100%;
+  max-width: 150px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+}
+
+.vwheel-val-tag { color: var(--ink-primary); }
+
+.vwheel-housing {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.vwheel-slot {
   position: relative;
-  width: 68px;
-  height: clamp(92px, 16dvh, 134px);
-  padding: 5px;
-  border-radius: 11px;
-  background: #101113;
-  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.88), 0 1.5px 0 var(--specular);
+  width: 66px;
+  height: clamp(86px, 15.5dvh, 126px);
+  padding: 5px 6px;
+  border-radius: 12px;
+  background: #0c0d0f;
+  border: 1px solid rgba(0, 0, 0, 0.58);
+  box-shadow:
+    inset 0 6px 14px rgba(0, 0, 0, 0.94),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.88),
+    0 1.5px 0 var(--specular);
   cursor: ns-resize;
   touch-action: none;
   overflow: hidden;
 }
 
-.vwheel-drum {
+.vwheel-cylinder {
   position: relative;
   width: 100%;
   height: 100%;
   border-radius: 7px;
-  background-image: repeating-linear-gradient(
-    0deg,
-    var(--metal-dark) 0px,
-    var(--metal-dark) 2px,
-    var(--metal-light) 2px,
-    var(--metal-light) 4px,
-    var(--metal-mid) 4px,
-    var(--metal-mid) 6px
-  );
-  box-shadow: inset 8px 0 8px rgba(255, 255, 255, 0.25), inset -8px 0 10px rgba(0, 0, 0, 0.58);
+  background-color: var(--metal-mid);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.32) 0px,
+      rgba(0, 0, 0, 0.32) 1px,
+      rgba(255, 255, 255, 0.18) 1px,
+      rgba(255, 255, 255, 0.18) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+  box-shadow:
+    inset 6px 0 8px rgba(0, 0, 0, 0.55),
+    inset -6px 0 8px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
 }
 
-.vwheel-sheen {
+/* Cross-hatched Diamond Knurling Texture */
+.vwheel-diamond-mesh {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(0, 0, 0, 0.44) 0px,
+      rgba(0, 0, 0, 0.44) 1.5px,
+      rgba(255, 255, 255, 0.24) 1.5px,
+      rgba(255, 255, 255, 0.24) 3px,
+      transparent 3px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.44) 0px,
+      rgba(0, 0, 0, 0.44) 1.5px,
+      rgba(255, 255, 255, 0.22) 1.5px,
+      rgba(255, 255, 255, 0.22) 3px,
+      transparent 3px,
+      transparent 6px
+    );
+}
+
+/* Cylindrical Top-to-Bottom Curved Lighting Gradient */
+.vwheel-cyl-lighting {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.82) 0%,
+    rgba(0, 0, 0, 0.35) 16%,
+    rgba(255, 255, 255, 0.22) 34%,
+    rgba(255, 255, 255, 0.48) 48%,
+    rgba(255, 255, 255, 0.14) 64%,
+    rgba(0, 0, 0, 0.38) 84%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+  pointer-events: none;
+}
+
+.vwheel-slot-bevel {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(
-    180deg,
-    rgba(0, 0, 0, 0.65) 0%,
-    rgba(255, 255, 255, 0.14) 22%,
-    rgba(255, 255, 255, 0.36) 50%,
-    rgba(255, 255, 255, 0.12) 78%,
-    rgba(0, 0, 0, 0.65) 100%
-  );
+  pointer-events: none;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.72);
 }
 
+/* Middle: Sleek Compact Dark Matte-Beveled Recessed ◀ and ▶ Stepper Keys */
+.stepper-key-pair {
+  width: 100%;
+  max-width: 158px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.stepper-key {
+  height: 36px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(0, 0, 0, 0.54);
+  background: linear-gradient(180deg, #3c3e42 0%, #27292c 62%, #191a1d 100%);
+  color: #f0eee8;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 3.5px 0 rgba(0, 0, 0, 0.48),
+    0 6px 10px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 55ms ease, box-shadow 55ms ease;
+}
+
+.stepper-key:active {
+  transform: translateY(2.5px);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* Hero START / PAUSE / OK Key */
 .hero-start-key {
   position: relative;
   width: 100%;
   max-width: 158px;
-  min-height: clamp(66px, 12dvh, 88px);
-  padding: 12px 10px;
+  min-height: clamp(62px, 11.5dvh, 84px);
+  padding: 10px;
   border-radius: 15px;
-  border: 1.5px solid rgba(0, 0, 0, 0.44);
+  border: 1.5px solid rgba(0, 0, 0, 0.46);
   background: linear-gradient(180deg, var(--hero-top) 0%, var(--hero-base) 62%, var(--hero-bottom) 100%);
   color: var(--hero-text);
   display: flex;
@@ -1876,14 +1563,15 @@ input {
 .hero-key-label { font-size: clamp(16px, 2.3vw, 20px); font-weight: 900; letter-spacing: 0.18em; line-height: 1; }
 .hero-key-sub { font-size: 8px; font-weight: 800; letter-spacing: 0.16em; opacity: 0.82; }
 
+/* Speaker Pinholes */
 .speaker-pinhole-grid {
   width: 100%;
   max-width: 146px;
   display: grid;
   grid-template-columns: repeat(9, 1fr);
-  gap: 7px 8px;
+  gap: 6px 8px;
   justify-items: center;
-  padding: 4px 2px;
+  padding: 2px;
 }
 
 .pinhole-dot {
@@ -1895,8 +1583,102 @@ input {
 }
 
 @media (max-aspect-ratio: 1 / 1) {
-  .vwheel-module { width: auto; flex: 0 0 96px; }
-  .vwheel-well { height: 92px; }
-  .hero-start-key { flex: 1; max-width: none; align-self: center; min-height: 96px; }
+  .vwheel-module { grid-row: 1 / 3; grid-column: 1; }
+  .vwheel-slot { height: 112px; }
+  .stepper-key-pair { grid-row: 1; grid-column: 2; max-width: none; }
+  .hero-start-key { grid-row: 2; grid-column: 2; max-width: none; min-height: 68px; }
   .speaker-pinhole-grid { display: none; }
+}
+
+/* ============================================================================
+   MINIMAL RETRO TEXT-INPUT PROMPT (ONLY FOR MISSION / HABIT RENAMING)
+   ============================================================================ */
+.retro-prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 11, 10, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.retro-prompt-box {
+  width: min(380px, 100%);
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--scr-bg);
+  color: var(--scr-fg);
+  border: 3px solid var(--bezel-bg);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.retro-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--scr-fg);
+}
+
+.retro-prompt-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 2px solid var(--scr-fg);
+  background: var(--scr-bg-center);
+  color: var(--scr-fg);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  outline: none;
+}
+
+.retro-habit-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.retro-habit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+
+.retro-prompt-input--short {
+  padding: 0 4px;
+  text-align: center;
+  letter-spacing: 0.14em;
+}
+
+.retro-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.retro-prompt-btn {
+  padding: 7px 12px;
+  border: 2px solid var(--scr-fg);
+  background: transparent;
+  color: var(--scr-fg);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+.retro-prompt-btn.is-primary {
+  background: var(--scr-fg);
+  color: var(--scr-bg);
 }
